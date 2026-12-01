@@ -1,0 +1,2790 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AI Studio — 3D Office</title>
+<link rel="preconnect" href="https://rsms.me/" />
+<link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+<style>
+:root{
+  --bg:#05070e; --bg-2:#0b0e1a; --card:#111628; --line:rgba(255,255,255,.06);
+  --text:#e5e7eb; --muted:#9aa3b8; --dim:#6b7391;
+  --accent:#6366f1; --accent-2:#818cf8; --accent-glow:rgba(99,102,241,.45);
+  --amber:#f59e0b; --emerald:#10b981; --rose:#f43f5e; --cyan:#22d3ee;
+  --pink:#ec4899; --violet:#a855f7; --orange:#fb923c; --teal:#2dd4bf;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+  font-family:'Inter',system-ui,-apple-system,sans-serif;font-feature-settings:'cv11','ss01';
+  -webkit-font-smoothing:antialiased}
+body{
+  background:
+    radial-gradient(1400px 700px at 10% -10%,rgba(99,102,241,.12),transparent 60%),
+    radial-gradient(1000px 600px at 110% 10%,rgba(34,211,238,.07),transparent 60%),
+    var(--bg);
+  min-height:100vh;
+}
+header{
+  position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);
+  background:rgba(5,7,14,.78);border-bottom:1px solid var(--line);
+}
+.wrap{max-width:1480px;margin:0 auto;padding:0 24px}
+.topbar{display:flex;align-items:center;gap:14px;padding:12px 0}
+.logo{display:flex;align-items:center;gap:10px}
+.logo .sq{width:30px;height:30px;border-radius:9px;
+  background:linear-gradient(135deg,#6366f1,#22d3ee);
+  box-shadow:0 0 0 1px rgba(255,255,255,.12),0 0 24px rgba(99,102,241,.45);
+  display:grid;place-items:center;font-weight:700;font-size:12px;color:#fff;letter-spacing:.5px}
+.logo .title{font-weight:600;font-size:14px}
+.logo .sub{font-size:11px;color:var(--dim);margin-top:-2px}
+.spacer{flex:1}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;
+  background:rgba(28,36,58,.6);border:1px solid var(--line);font-size:12px;color:#c7d2fe}
+.dot{width:7px;height:7px;border-radius:999px;background:#64748b;display:inline-block}
+.dot.live{background:var(--emerald);box-shadow:0 0 0 3px rgba(16,185,129,.18)}
+.dot.warn{background:var(--amber)}
+.dot.err{background:var(--rose)}
+
+.phasebar{display:flex;align-items:center;gap:6px;padding:14px 0 10px;flex-wrap:wrap}
+.phasebar .step{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;
+  background:rgba(17,22,40,.6);border:1px solid var(--line);font-size:11.5px;color:var(--muted);
+  transition:all .3s}
+.phasebar .step.active{color:#fff;background:linear-gradient(180deg,rgba(99,102,241,.25),rgba(99,102,241,.1));
+  border-color:rgba(99,102,241,.6);box-shadow:0 0 24px rgba(99,102,241,.22)}
+.phasebar .step.done{color:var(--emerald);border-color:rgba(16,185,129,.35)}
+.phasebar .arrow{color:var(--dim);font-size:11px}
+
+/* 3D stage */
+.office{
+  position:relative;margin-top:8px;border-radius:18px;overflow:hidden;
+  border:1px solid var(--line);
+  box-shadow:0 1px 0 rgba(255,255,255,.04) inset, 0 30px 60px -20px rgba(0,0,0,.6);
+  background:#02030a;
+  aspect-ratio: 16/9;
+}
+#stage{position:absolute;inset:0;width:100%;height:100%;display:block}
+.caption{
+  position:absolute;left:50%;top:14px;transform:translateX(-50%);
+  background:rgba(5,7,14,.72);border:1px solid var(--line);
+  padding:8px 14px;border-radius:999px;font-size:12.5px;color:#e5e7eb;
+  backdrop-filter:blur(10px);display:flex;gap:10px;align-items:center;
+  max-width:70%;z-index:5;
+}
+.caption .lead{color:var(--accent-2);font-weight:500}
+.hint{
+  position:absolute;right:14px;bottom:12px;font-size:11px;color:var(--dim);
+  background:rgba(5,7,14,.65);padding:5px 9px;border-radius:999px;border:1px solid var(--line);
+  z-index:5;
+}
+.cam{
+  position:absolute;left:14px;bottom:12px;display:flex;gap:6px;z-index:5;
+}
+.cam button{
+  font:500 11px Inter,sans-serif;padding:5px 10px;border-radius:8px;
+  background:rgba(5,7,14,.65);color:#c7d2fe;border:1px solid var(--line);cursor:pointer;
+  transition:all .2s;
+}
+.cam button:hover{background:rgba(99,102,241,.25);border-color:rgba(99,102,241,.5)}
+.cam button.on{background:rgba(99,102,241,.3);border-color:rgba(99,102,241,.6);color:#fff}
+
+/* nameplates overlay */
+#plates{position:absolute;inset:0;pointer-events:none;z-index:3}
+.plate{
+  position:absolute;transform:translate(-50%,-100%);
+  background:rgba(5,7,14,.78);border:1px solid var(--line);border-radius:8px;
+  padding:5px 9px;font-size:11px;color:#e5e7eb;backdrop-filter:blur(6px);
+  display:flex;align-items:center;gap:6px;white-space:nowrap;
+  box-shadow:0 4px 12px rgba(0,0,0,.4);
+}
+.plate .swatch{width:7px;height:7px;border-radius:999px;box-shadow:0 0 8px currentColor}
+.plate .state{
+  font:600 9px Inter,sans-serif;letter-spacing:.4px;text-transform:uppercase;
+  padding:1px 5px;border-radius:4px;background:rgba(255,255,255,.06);color:#94a3b8;
+}
+.plate.active{border-color:rgba(99,102,241,.55);box-shadow:0 0 20px rgba(99,102,241,.25)}
+
+.grid{display:grid;gap:16px;margin:16px 0 40px;grid-template-columns:1.1fr 1fr 1.1fr}
+@media(max-width:1100px){.grid{grid-template-columns:1fr}}
+@media(max-width:820px){
+  .office{aspect-ratio:9/16;max-height:72vh}
+  .caption{font-size:11.5px;padding:6px 10px;max-width:92%}
+  .plate:not(.active){display:none}
+  .preview-btn{padding:4px 8px;font-size:11px}
+}
+.panel{background:linear-gradient(180deg,rgba(20,26,43,.75),rgba(16,20,34,.55));
+  border:1px solid var(--line);border-radius:14px;padding:16px}
+.panel h3{margin:0 0 10px;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:space-between}
+.panel h3 .mini{font-size:11px;color:var(--dim);font-weight:400}
+
+form.newApp{display:flex;gap:8px;margin-bottom:10px}
+form.newApp input{flex:1;background:rgba(10,13,25,.75);border:1px solid var(--line);border-radius:10px;
+  padding:9px 12px;color:var(--text);font-size:13px;outline:none;transition:all .2s}
+form.newApp input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(99,102,241,.2)}
+form.newApp button{padding:9px 14px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-weight:500;
+  font-size:13px;cursor:pointer;box-shadow:0 0 24px rgba(99,102,241,.3)}
+form.newApp button:hover{background:var(--accent-2)}
+.projList{display:flex;flex-direction:column;gap:7px;max-height:260px;overflow-y:auto;padding-right:4px}
+.proj{display:flex;align-items:center;justify-content:space-between;background:rgba(10,13,25,.7);
+  border:1px solid var(--line);border-radius:10px;padding:10px 12px;transition:all .2s}
+.proj:hover{border-color:rgba(99,102,241,.3)}
+.proj .n{font-size:13px;font-weight:500}
+.proj .m{font-size:10.5px;color:var(--dim);font-family:ui-monospace,'SF Mono',monospace;margin-top:1px}
+.proj .s{font-size:10.5px;padding:3px 8px;border-radius:999px;background:rgba(99,102,241,.15);color:var(--accent-2)}
+
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:11.5px}
+.kv .k{color:var(--dim)}
+.kv .v{color:var(--text)}
+.cores{display:flex;align-items:flex-end;gap:3px;height:70px;margin-top:6px}
+.bar{flex:1;background:linear-gradient(180deg,#6366f1,#4338ca);border-radius:2px;min-height:2px;transition:height .7s cubic-bezier(.4,0,.2,1),opacity .4s}
+.ram{height:6px;border-radius:3px;background:rgba(255,255,255,.05);overflow:hidden;margin-top:6px}
+.ram > div{height:100%;background:linear-gradient(90deg,#6366f1,#22d3ee);transition:width .7s}
+.olModel{display:flex;justify-content:space-between;font-size:11.5px;padding:4px 0;border-top:1px solid var(--line)}
+.olModel:first-child{border-top:0}
+
+.log{font-family:ui-monospace,'SF Mono',monospace;font-size:11px;max-height:300px;overflow-y:auto}
+.log .row{display:grid;grid-template-columns:70px 110px 1fr;gap:10px;padding:3px 0;border-top:1px solid rgba(255,255,255,.03)}
+.log .row:first-child{border-top:0}
+.log .ts{color:var(--dim)}
+.log .ag{color:var(--muted)}
+.log .tp{color:var(--text)}
+.log .tp.ok{color:var(--emerald)}.log .tp.live{color:var(--accent-2)}.log .tp.err{color:var(--rose)}.log .tp.warn{color:var(--amber)}
+
+footer{padding:24px 0 48px;text-align:center;font-size:11px;color:var(--dim)}
+
+/* Q&A side panel (always-visible) */
+.workbench{
+  display:grid;gap:16px;margin-top:16px;
+  grid-template-columns: 1.3fr 1fr;
+}
+@media(max-width:1100px){.workbench{grid-template-columns:1fr}}
+
+.qa-panel{
+  background:linear-gradient(180deg,rgba(20,26,43,.75),rgba(16,20,34,.55));
+  border:1px solid var(--line);border-radius:14px;padding:16px;
+  display:flex;flex-direction:column;min-height:300px;
+}
+.qa-panel.active{
+  border-color:rgba(99,102,241,.55);
+  box-shadow:0 0 30px rgba(99,102,241,.2);
+}
+.qa-head{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.qa-head .av{
+  width:36px;height:36px;border-radius:11px;display:grid;place-items:center;
+  font-size:14px;font-weight:700;color:#fff;background:#2a3250;
+  box-shadow:0 0 0 1px rgba(255,255,255,.1);transition:all .3s;
+}
+.qa-head .av.live{box-shadow:0 0 0 1px rgba(255,255,255,.1),0 0 20px currentColor}
+.qa-head h2{margin:0;font-size:14px;font-weight:600}
+.qa-head .sub{font-size:11px;color:var(--dim);margin-top:1px}
+.qa-notes{
+  background:rgba(99,102,241,.08);border:1px solid rgba(99,102,241,.22);
+  border-radius:10px;padding:9px 11px;font-size:12px;color:#c7d2fe;
+  margin:10px 0;line-height:1.5;
+}
+.qa-empty{
+  text-align:center;padding:36px 20px;color:var(--dim);font-size:12.5px;
+  border:1px dashed var(--line);border-radius:12px;background:rgba(10,13,25,.3);
+  margin-top:8px;
+}
+.qa-empty b{color:#c7d2fe;display:block;font-size:13px;margin-bottom:4px;font-weight:500}
+.qa-list{flex:1;overflow-y:auto;padding-right:4px}
+.qa-q{margin:10px 0;padding:10px 12px;background:rgba(10,13,25,.6);
+  border-radius:10px;border:1px solid var(--line)}
+.qa-q .q{font-size:13px;line-height:1.5;margin-bottom:8px}
+.qa-q .q b{color:var(--accent-2);font-weight:500;margin-right:6px}
+.qa-q textarea{
+  width:100%;min-height:52px;background:rgba(5,7,14,.8);
+  border:1px solid var(--line);border-radius:8px;padding:8px 10px;
+  color:var(--text);font:400 12.5px Inter,sans-serif;resize:vertical;outline:none;
+  transition:all .2s;
+}
+.qa-q textarea:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(99,102,241,.18)}
+.qa-actions{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:10px}
+.qa-hint{font-size:11px;color:var(--dim);flex:1}
+.qa-submit{
+  padding:8px 16px;border:0;border-radius:9px;background:var(--accent);
+  color:#fff;font:500 12.5px Inter,sans-serif;cursor:pointer;
+  box-shadow:0 0 20px rgba(99,102,241,.3);transition:all .2s;
+}
+.qa-submit:hover{background:var(--accent-2)}
+.qa-submit:disabled{opacity:.5;cursor:not-allowed}
+
+/* Live app preview */
+.preview-panel{
+  background:linear-gradient(180deg,rgba(20,26,43,.75),rgba(16,20,34,.55));
+  border:1px solid var(--line);border-radius:14px;padding:12px;
+  display:flex;flex-direction:column;min-height:300px;
+}
+.preview-head{display:flex;align-items:center;gap:8px;padding:4px 4px 10px;justify-content:space-between;flex-wrap:wrap}
+.preview-head h3{margin:0;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+.preview-select{
+  background:rgba(10,13,25,.75);border:1px solid var(--line);border-radius:8px;
+  color:var(--text);font:400 12px Inter,sans-serif;padding:5px 8px;outline:none;
+  max-width:200px;
+}
+.preview-select:focus{border-color:var(--accent)}
+.preview-toolbar{display:flex;gap:6px;align-items:center}
+.preview-btn{
+  background:rgba(10,13,25,.75);border:1px solid var(--line);border-radius:7px;
+  color:#c7d2fe;font:500 11px Inter,sans-serif;padding:4px 9px;cursor:pointer;
+  transition:all .15s;
+}
+.preview-btn:hover{border-color:rgba(99,102,241,.5);color:#fff;background:rgba(99,102,241,.2)}
+.preview-btn:disabled{opacity:.4;cursor:not-allowed}
+.preview-frame-wrap{
+  flex:1;position:relative;border-radius:10px;overflow:hidden;background:#0a0d19;
+  border:1px solid var(--line);min-height:260px;
+}
+.preview-frame-wrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff;transition:opacity .3s}
+.preview-empty{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  flex-direction:column;gap:6px;color:var(--dim);font-size:12.5px;text-align:center;padding:20px;z-index:2;
+}
+.preview-empty b{color:#c7d2fe;font-weight:500;font-size:13px}
+.preview-loader{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  flex-direction:column;gap:10px;color:#c7d2fe;font-size:12px;
+  background:rgba(5,7,14,.88);z-index:3;backdrop-filter:blur(6px);
+}
+.preview-loader .spin{
+  width:28px;height:28px;border-radius:999px;border:3px solid rgba(99,102,241,.25);
+  border-top-color:#6366f1;animation:spin 0.8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.preview-url{
+  font-family:ui-monospace,'SF Mono',monospace;font-size:10.5px;color:var(--dim);
+  padding:4px 4px 0;
+}
+
+/* Deliverables strip */
+.deliverables{
+  margin-top:16px;background:linear-gradient(180deg,rgba(20,26,43,.75),rgba(16,20,34,.55));
+  border:1px solid var(--line);border-radius:14px;padding:14px 16px;
+}
+.deliverables h3{margin:0 0 10px;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:space-between}
+.deliverables h3 .mini{font-size:11px;color:var(--dim);font-weight:400}
+.deliv-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.deliv-card{
+  background:rgba(10,13,25,.6);border:1px solid var(--line);border-radius:11px;
+  padding:11px 13px;font-size:12px;overflow:hidden;position:relative;transition:all .2s;
+  animation:cardIn .35s ease-out;
+}
+.deliv-card:hover{border-color:rgba(99,102,241,.3)}
+@keyframes cardIn{
+  from{opacity:0;transform:translateY(10px)}
+  to{opacity:1;transform:translateY(0)}
+}
+.deliv-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.deliv-head .av{
+  width:24px;height:24px;border-radius:7px;display:grid;place-items:center;
+  font-size:11px;font-weight:700;color:#fff;
+}
+.deliv-head .name{font-weight:500;font-size:12.5px}
+.deliv-head .phase{font-size:10.5px;color:var(--dim);margin-top:1px}
+.deliv-head .dur{margin-left:auto;font-size:10.5px;color:var(--dim);font-family:ui-monospace,'SF Mono',monospace}
+.deliv-body{line-height:1.55;color:#cbd5e1}
+.deliv-body .k{color:var(--dim);font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;margin-top:8px;display:block;font-weight:600}
+.deliv-body .k:first-child{margin-top:0}
+.deliv-body ul{margin:3px 0;padding-left:16px}
+.deliv-body li{margin:2px 0}
+.deliv-body code{
+  font:500 11px ui-monospace,'SF Mono',monospace;background:rgba(99,102,241,.14);
+  color:#c7d2fe;padding:1px 5px;border-radius:4px;
+}
+.deliv-body a{color:var(--accent-2);text-decoration:none;border-bottom:1px dashed rgba(129,140,248,.4)}
+.deliv-body a:hover{color:#fff}
+.deliv-body h1,.deliv-body h2,.deliv-body h3,.deliv-body h4{margin:12px 0 6px;color:#eef2ff;font-weight:600;line-height:1.3}
+.deliv-body h1{font-size:14.5px;color:#fff}
+.deliv-body h2{font-size:13px}
+.deliv-body h3{font-size:12.5px;color:#c7d2fe}
+.deliv-body h4{font-size:12px;color:#a5b4fc}
+.deliv-body p{margin:6px 0}
+.deliv-body table{width:100%;border-collapse:collapse;margin:8px 0;font-size:11.5px}
+.deliv-body th,.deliv-body td{border:1px solid var(--line);padding:4px 7px;text-align:left}
+.deliv-body th{background:rgba(99,102,241,.1);color:#c7d2fe;font-weight:600}
+.deliv-body pre{background:rgba(5,7,14,.7);border:1px solid var(--line);border-radius:7px;padding:8px 10px;overflow-x:auto;margin:6px 0}
+.deliv-body pre code{font:500 11px ui-monospace,'SF Mono',monospace;color:#cbd5e1;background:transparent;padding:0}
+.deliv-body blockquote{border-left:2px solid var(--accent);padding:4px 10px;margin:6px 0;color:#cbd5e1;background:rgba(99,102,241,.05);border-radius:0 7px 7px 0}
+.deliv-card{max-height:520px;overflow-y:auto}
+.modal-back{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1000;display:flex;align-items:center;justify-content:center}
+.modal-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:720px;width:92%;max-height:80vh;overflow:hidden;display:flex;flex-direction:column}
+.modal-head{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.modal-head h3{margin:0;font-size:13px;color:#eef2ff}
+.modal-close{background:none;border:0;color:#cbd5e1;font-size:18px;cursor:pointer}
+.modal-body{padding:10px 14px;overflow-y:auto}
+.commit{padding:8px 10px;border-bottom:1px solid var(--line);font-size:12px}
+.commit:last-child{border-bottom:0}
+.commit .sha{font-family:ui-monospace,'SF Mono',monospace;color:#a5b4fc;margin-right:8px}
+.commit .who{color:var(--dim);font-size:10.5px}
+.commit .sub{color:#e5e7eb;margin-top:2px}
+.deliv-empty{
+  text-align:center;padding:24px 20px;color:var(--dim);font-size:12.5px;
+  border:1px dashed var(--line);border-radius:12px;background:rgba(10,13,25,.3);
+}
+.deliv-badge{
+  display:inline-block;background:rgba(16,185,129,.18);color:#6ee7b7;
+  font-size:10px;padding:1px 6px;border-radius:4px;font-weight:600;margin-left:4px;
+}
+.deliv-badge.warn{background:rgba(245,158,11,.18);color:#fcd34d}
+.deliv-badge.err{background:rgba(244,63,94,.18);color:#fecdd3}
+
+/* Revisions / post-ship chat */
+.revisions{
+  margin-top:16px;background:linear-gradient(180deg,rgba(20,26,43,.75),rgba(16,20,34,.55));
+  border:1px solid var(--line);border-radius:14px;padding:14px 16px;
+}
+.revisions h3{margin:0 0 10px;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:space-between}
+.revisions h3 .mini{font-size:11px;color:var(--dim);font-weight:400}
+.rev-pid{
+  background:rgba(10,13,25,.75);border:1px solid var(--line);border-radius:8px;
+  color:var(--text);font:400 11.5px Inter,sans-serif;padding:4px 8px;outline:none;max-width:260px;
+}
+.rev-thread{
+  max-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;
+  padding:4px 2px 10px;
+}
+.rev-msg{
+  background:rgba(10,13,25,.6);border:1px solid var(--line);border-radius:10px;
+  padding:9px 12px;font-size:12.5px;line-height:1.5;max-width:85%;
+}
+.rev-msg.user{align-self:flex-end;background:rgba(99,102,241,.16);border-color:rgba(99,102,241,.3)}
+.rev-msg.agent{align-self:flex-start}
+.rev-msg .role{
+  font-size:10.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.4px;
+  font-weight:600;margin-bottom:3px;
+}
+.rev-msg.user .role{color:#c7d2fe}
+.rev-input-row{display:flex;gap:8px;align-items:flex-end;margin-top:4px}
+.rev-input-row textarea{
+  flex:1;background:rgba(10,13,25,.75);border:1px solid var(--line);border-radius:10px;
+  color:var(--text);font:400 13px Inter,sans-serif;padding:9px 11px;outline:none;
+  resize:vertical;min-height:52px;max-height:160px;
+}
+.rev-input-row textarea:focus{border-color:var(--accent)}
+.rev-send{
+  background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;border:0;
+  border-radius:10px;padding:10px 16px;font:600 12.5px Inter,sans-serif;cursor:pointer;
+  box-shadow:0 4px 12px rgba(99,102,241,.3);
+}
+.rev-send:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
+.rev-hint{font-size:11px;color:var(--dim);margin:6px 2px 0}
+
+/* in-scene speech bubble */
+.bubble{
+  position:absolute;transform:translate(-50%,-100%);
+  background:#fff;color:#0c1020;border-radius:14px;padding:8px 12px;
+  font-size:12px;line-height:1.4;max-width:260px;
+  box-shadow:0 10px 30px rgba(0,0,0,.5),0 0 0 2px rgba(99,102,241,.4);
+  pointer-events:none;z-index:4;font-weight:500;
+  animation:bubbleIn .35s ease-out;
+}
+.bubble::after{
+  content:"";position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);
+  border:7px solid transparent;border-top-color:#fff;
+}
+.bubble b{color:#6366f1;display:block;font-size:10.5px;margin-bottom:2px;letter-spacing:.3px;text-transform:uppercase}
+.bubble.warn{box-shadow:0 10px 30px rgba(0,0,0,.5),0 0 0 2px rgba(245,158,11,.55)}
+.bubble.warn b{color:#b45309}
+.bubble.warn::after{border-top-color:#fff}
+@keyframes bubbleIn{
+  from{opacity:0;transform:translate(-50%,-80%) scale(.6)}
+  to{opacity:1;transform:translate(-50%,-100%) scale(1)}
+}
+
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:#1a2036;border-radius:9px}
+::-webkit-scrollbar-track{background:transparent}
+</style>
+</head>
+<body>
+
+<header><div class="wrap topbar">
+  <div class="logo">
+    <div class="sq">AI</div>
+    <div>
+      <div class="title">AI Studio</div>
+      <div class="sub">local multi-agent SDLC · 3D office</div>
+    </div>
+  </div>
+  <div class="spacer"></div>
+  <span id="tierChip" class="chip"><span class="dot"></span>probing…</span>
+  <span id="ollamaChip" class="chip"><span class="dot"></span>Ollama</span>
+  <span id="wsChip" class="chip"><span class="dot"></span>Live</span>
+</div></header>
+
+<div class="wrap">
+
+<div id="phasebar" class="phasebar"></div>
+
+<div class="office">
+  <div id="caption" class="caption"><span class="lead">Idle</span><span style="color:var(--dim)">— waiting for a new app to be queued</span></div>
+  <div class="hint">drag to rotate · scroll to zoom</div>
+  <div class="cam">
+    <button data-cam="overview" class="on">Overview</button>
+    <button data-cam="follow">Follow action</button>
+    <button data-cam="top">Top-down</button>
+    <button data-time>Night</button>
+  </div>
+  <canvas id="stage"></canvas>
+  <div id="plates"></div>
+  <div id="bubbles"></div>
+</div>
+
+<!-- CONVERSATION + LIVE APP PREVIEW -->
+<div class="workbench">
+  <div class="qa-panel" id="qaPanel">
+    <div class="qa-head">
+      <div class="av" id="qaAv">·</div>
+      <div>
+        <h2 id="qaTitle">Agent conversation</h2>
+        <div class="sub" id="qaSub">— no one is asking yet</div>
+      </div>
+    </div>
+    <div class="qa-notes" id="qaNotes" style="display:none"></div>
+    <div id="qaList" class="qa-list">
+      <div class="qa-empty" id="qaEmpty">
+        <b>No open questions</b>
+        Agents will stop and ask here when they need more info. They physically turn to face you from inside the office when it happens.
+      </div>
+    </div>
+    <div class="qa-actions" id="qaActions" style="display:none">
+      <div class="qa-hint">Agents re-think using your answers. If anything is still unclear they will ask again.</div>
+      <button class="qa-submit" id="qaSubmit">Send answers</button>
+    </div>
+  </div>
+
+  <div class="preview-panel">
+    <div class="preview-head">
+      <h3>Live app preview <span class="mini" id="previewStatus">— nothing running</span></h3>
+      <div class="preview-toolbar">
+        <select id="previewSelect" class="preview-select"><option value="">— pick an app —</option></select>
+        <button class="preview-btn" id="previewReload" title="Reload" disabled>↻</button>
+        <button class="preview-btn" id="previewOpen" title="Open in new tab" disabled>↗</button>
+      </div>
+    </div>
+    <div class="preview-frame-wrap">
+      <iframe id="previewFrame" style="display:none" sandbox="allow-scripts allow-forms allow-same-origin allow-popups"></iframe>
+      <div class="preview-empty" id="previewEmpty">
+        <b>Nothing to preview yet</b>
+        Once DevOps launches your app, its live window will render here.
+      </div>
+      <div class="preview-loader" id="previewLoader" style="display:none">
+        <div class="spin"></div>
+        <div id="previewLoaderText">starting app…</div>
+      </div>
+    </div>
+    <div class="preview-url" id="previewUrl"></div>
+  </div>
+</div>
+
+<!-- DELIVERABLES STRIP -->
+<div class="deliverables">
+  <h3>Deliverables <span class="mini" id="delivCount">— nothing produced yet</span></h3>
+  <div id="delivEmpty" class="deliv-empty">
+    Agents' outputs land here as each phase completes — requirements, architecture,
+    code patches, test results, deployment info.
+  </div>
+  <div id="delivList" class="deliv-list" style="display:none"></div>
+</div>
+
+<!-- REVISIONS / POST-SHIP CHAT -->
+<div class="revisions">
+  <h3>
+    <span>Revisions chat <span class="mini" id="revStatus">— pick a project</span></span>
+    <select id="revPid" class="rev-pid"><option value="">— pick a project —</option></select>
+  </h3>
+  <div id="revThread" class="rev-thread"></div>
+  <div class="rev-input-row">
+    <textarea id="revText" placeholder="Type a correction — e.g. &quot;change the accent color to green&quot;, &quot;add a delete-all button&quot;, &quot;tasks aren't saving on reload&quot;…"></textarea>
+    <button id="revSend" class="rev-send" disabled>Send</button>
+  </div>
+  <div class="rev-hint">Each message runs maintenance → dev → review → qa → devops. The agents re-correct the shipped app in place.</div>
+</div>
+
+<div class="grid">
+  <div class="panel">
+    <h3>App Gallery <span id="projCount" class="mini">0 apps</span></h3>
+    <form class="newApp" id="newForm">
+      <input id="newName" required placeholder="App name — 'Habit tracker'"/>
+      <input id="newDesc" placeholder="Details (optional) — who it's for, what it does"/>
+      <button>Create</button>
+    </form>
+    <div id="projList" class="projList"></div>
+  </div>
+
+  <div class="panel">
+    <h3>System <span id="systemMini" class="mini">—</span></h3>
+    <div id="sysKv" class="kv"></div>
+    <h3 style="margin-top:14px">CPU cores <span id="cpuTotal" class="mini">—</span></h3>
+    <div id="cores" class="cores"></div>
+    <h3 style="margin-top:14px">Memory <span id="ramPct" class="mini">—</span></h3>
+    <div class="ram"><div id="ramBar" style="width:0"></div></div>
+    <div style="font-size:11px;color:var(--dim);margin-top:4px" id="ramLabel">—</div>
+    <h3 style="margin-top:14px">Ollama <span id="olMini" class="mini">—</span></h3>
+    <div id="olModels"></div>
+  </div>
+
+  <div class="panel">
+    <h3>Live events <span class="mini">/ws/events</span></h3>
+    <div id="log" class="log"></div>
+  </div>
+</div>
+
+</div>
+
+<footer>3D office · real agent events drive who stands up, walks over and hands off work.</footer>
+
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "/vendor/three/three.module.js",
+    "three/addons/": "/vendor/three/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ---------- agent metadata ----------
+const AGENTS = [
+  { id:'requirements_analyst', label:'Requirements', sub:'Phase 1', color:0xf59e0b },
+  { id:'systems_analyst',      label:'Analyst',      sub:'Phase 2', color:0x22d3ee },
+  { id:'architect',            label:'Architect',    sub:'Phase 3', color:0x818cf8 },
+  { id:'frontend_dev',         label:'Frontend Dev', sub:'Phase 4', color:0xec4899 },
+  { id:'backend_dev',          label:'Backend Dev',  sub:'Phase 4', color:0x10b981 },
+  { id:'db_dev',               label:'Database Dev', sub:'Phase 4', color:0xa855f7 },
+  { id:'reviewer',             label:'Reviewer',     sub:'Phase 5', color:0xfb923c },
+  { id:'qa',                   label:'QA',           sub:'Phase 6', color:0xf43f5e },
+  { id:'devops',               label:'DevOps',       sub:'Phase 7', color:0x2dd4bf },
+];
+
+const PHASES = [
+  { key:'requirements', label:'Requirements', agents:['requirements_analyst'] },
+  { key:'analysis',     label:'Analysis',     agents:['systems_analyst'] },
+  { key:'design',       label:'Design',       agents:['architect'] },
+  { key:'development',  label:'Development',  agents:['frontend_dev','backend_dev','db_dev'] },
+  { key:'review',       label:'Review',       agents:['reviewer'] },
+  { key:'testing',      label:'Testing',      agents:['qa'] },
+  { key:'deployment',   label:'Deployment',   agents:['devops'] },
+];
+
+// ===================================================================
+// Realistic 3D office
+// Agents are people: they sit at their desks, stand up, walk the aisles
+// and carry each phase's deliverable to the next desk. Real backend
+// events drive the choreography (see officeEvent); until a real project
+// runs, a scripted demo feeds the same events (see runDemo).
+// ===================================================================
+const hexStr = n => '#' + n.toString(16).padStart(6, '0');
+const PI = Math.PI;
+const DESK_LAYOUT = [
+  // back row (z = -5), agents face the back wall so we see their screens
+  { id:'requirements_analyst', row:'back',  dx:-10, skin:'#e0b08a', hair:'#3b2a20', pants:'#2d3340', mug:'#e2e8f0' },
+  { id:'systems_analyst',      row:'back',  dx: -6, skin:'#8d5a3b', hair:'#1b1410', pants:'#3a3f4a', mug:'#fca5a5' },
+  { id:'architect',            row:'back',  dx: -2, skin:'#f1c9a5', hair:'#6b4a2e', pants:'#2b2f38', mug:'#fde68a' },
+  { id:'frontend_dev',         row:'back',  dx:  2, skin:'#c68a62', hair:'#20160f', pants:'#334155', mug:'#e2e8f0' },
+  { id:'backend_dev',          row:'back',  dx:  6, skin:'#f5d0b0', hair:'#b8925c', pants:'#2d3340', mug:'#93c5fd' },
+  { id:'db_dev',               row:'back',  dx: 10, skin:'#6b4228', hair:'#0f0b09', pants:'#3f3a36', mug:'#e2e8f0' },
+  // front row (z = 2.5)
+  { id:'reviewer',             row:'front', dx: -4, skin:'#d9a47e', hair:'#8a8f98', pants:'#2b2f38', mug:'#bbf7d0' },
+  { id:'qa',                   row:'front', dx:  0, skin:'#f0c4a0', hair:'#4a2c1a', pants:'#334155', mug:'#e2e8f0' },
+  { id:'devops',               row:'front', dx:  4, skin:'#a86f4c', hair:'#151010', pants:'#2d3340', mug:'#fecaca' },
+];
+const DOC_NAME = {
+  requirements_analyst:'PRD', systems_analyst:'user stories', architect:'architecture',
+  frontend_dev:'UI build', backend_dev:'API build', db_dev:'DB schema',
+  reviewer:'approved build', qa:'release candidate', devops:'release',
+};
+DESK_LAYOUT.forEach(d => {
+  const a = AGENTS.find(x => x.id === d.id);
+  Object.assign(a, d);
+  a.hex = hexStr(a.color);
+  a.dz = d.row === 'back' ? -5 : 2.5;
+  a.az = d.row === 'back' ? -3.3 : 4.4;           // aisle line in front of the row
+  a.seatSpot = { x: a.dx, z: a.dz + 0.68, az: a.az, face: PI, seat: true };
+  a.seed = Math.random() * 10;
+});
+const byId = id => AGENTS.find(a => a.id === id);
+const phaseOf = id => PHASES.findIndex(p => p.agents.includes(id));
+const HUDDLE = {
+  presenter: { x:-14.1, z:3.2, az:1.8, face: PI/2, huddle:true },
+  aud: [
+    { x:-12.2, z:0.8, az:1.8, face:-PI/2, huddle:true },
+    { x:-11.8, z:1.9, az:1.8, face:-PI/2, huddle:true },
+    { x:-12.2, z:3.0, az:1.8, face:-PI/2, huddle:true },
+  ],
+};
+const RACK_SPOT = { x:11.2, z:2.0, az:4.4, face: PI/2 };
+const CANCEL = { cancelled: true };
+
+// ---------- THREE setup ----------
+const canvas = document.getElementById('stage');
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(38, 16/9, 0.1, 200);
+camera.position.set(0, 20.5, 18.4);
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+
+function resize(){
+  const r = canvas.parentElement.getBoundingClientRect();
+  renderer.setSize(r.width, r.height, false);
+  camera.aspect = r.width / r.height;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.target.set(0, 0, -0.5);
+controls.minDistance = 6;
+controls.maxDistance = 45;
+controls.maxPolarAngle = Math.PI * 0.47;
+controls.minPolarAngle = Math.PI * 0.08;
+
+// ---------- lighting (physical units in r160 → scale by π) ----------
+const hemi = new THREE.HemisphereLight(0xeef3ff, 0x5a4a3c, 0.75 * PI); scene.add(hemi);
+const amb = new THREE.AmbientLight(0xffffff, 0.12 * PI); scene.add(amb);
+const sun = new THREE.DirectionalLight(0xfff3e2, 1.25 * PI);
+sun.position.set(-6, 15, -14);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left:-20, right:20, top:20, bottom:-20, near:1, far:60 });
+sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02; sun.shadow.radius = 3;
+scene.add(sun);
+const fillLight = new THREE.DirectionalLight(0xdfe8ff, 0.35 * PI);
+fillLight.position.set(6, 10, 14); scene.add(fillLight);
+const podLights = [[-6,-4.5],[6,-4.5],[0,2.8],[-12,2],[10,7]].map(([x,z]) => {
+  const l = new THREE.PointLight(0xffd9a8, 0, 14, 2); l.position.set(x, 2.9, z); scene.add(l); return l;
+});
+
+// ---------- builders ----------
+const std = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.75, metalness: 0 }, o || {}));
+function box(w, h, d, mat, x, y, z, parent){
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
+  (parent || scene).add(m); return m;
+}
+function canvasTex(w, h){
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  return { c, ctx: c.getContext('2d'), tex };
+}
+function rr(ctx, x, y, w, h, r){
+  ctx.beginPath(); ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+const wrapAng = a => { while (a > PI) a -= 2*PI; while (a < -PI) a += 2*PI; return a; };
+const MATS = {
+  wood:   std('#c8a27c', { roughness: 0.45 }),
+  metal:  std('#41454c', { roughness: 0.4, metalness: 0.6 }),
+  dark:   std('#17191d', { roughness: 0.4, metalness: 0.3 }),
+  key:    std('#2b2e33', { roughness: 0.6 }),
+  fabric: std('#2f343d', { roughness: 0.95 }),
+};
+
+function woodTexture(){
+  const t = canvasTex(1024, 1024), ctx = t.ctx, rh = 128;
+  for (let r = 0; r < 8; r++){
+    let x = -((r * 137) % 400);
+    while (x < 1024){
+      const len = 300 + Math.floor(Math.random() * 5) * 80;
+      ctx.fillStyle = `hsl(30, 30%, ${50 + Math.random() * 12}%)`; ctx.fillRect(x, r * rh, len, rh);
+      for (let g = 0; g < 14; g++){
+        ctx.strokeStyle = `rgba(80,50,25,${0.04 + Math.random() * 0.08})`; ctx.lineWidth = 1 + (g % 3);
+        const gy = r * rh + 6 + g * 8.5;
+        ctx.beginPath(); ctx.moveTo(x, gy); ctx.bezierCurveTo(x + len*0.3, gy + 3, x + len*0.6, gy - 3, x + len, gy + 1); ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(40,25,12,0.55)'; ctx.fillRect(x, r * rh, 2, rh);
+      x += len;
+    }
+    ctx.fillStyle = 'rgba(40,25,12,0.5)'; ctx.fillRect(0, r * rh, 1024, 2);
+  }
+  t.tex.wrapS = t.tex.wrapT = THREE.RepeatWrapping; t.tex.repeat.set(5, 3);
+  return t.tex;
+}
+function carpetTexture(){
+  const t = canvasTex(256, 256), ctx = t.ctx;
+  ctx.fillStyle = '#8a8f98'; ctx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 9000; i++){ const v = 110 + Math.random() * 60; ctx.fillStyle = `rgba(${v},${v},${v+8},0.5)`; ctx.fillRect(Math.random()*256, Math.random()*256, 1.5, 1.5); }
+  t.tex.wrapS = t.tex.wrapT = THREE.RepeatWrapping; t.tex.repeat.set(8, 2);
+  return t.tex;
+}
+function windowTexture(night){
+  const t = canvasTex(1024, 256), ctx = t.ctx;
+  const g = ctx.createLinearGradient(0, 0, 0, 256);
+  if (night){ g.addColorStop(0, '#0a1024'); g.addColorStop(1, '#232a4a'); } else { g.addColorStop(0, '#8fc3ec'); g.addColorStop(1, '#e6f0f7'); }
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 1024, 256);
+  let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  let x = 0;
+  while (x < 1024){
+    const w = 40 + rnd() * 90, h = 60 + rnd() * 150;
+    ctx.fillStyle = night ? '#121729' : `rgba(118,138,162,${0.55 + rnd() * 0.3})`;
+    ctx.fillRect(x, 256 - h, w, h);
+    for (let yy = 256 - h + 8; yy < 250; yy += 12)
+      for (let xx = x + 6; xx < x + w - 6; xx += 10)
+        if (rnd() < (night ? 0.35 : 0.22)){ ctx.fillStyle = night ? 'rgba(255,214,140,0.85)' : 'rgba(255,255,255,0.35)'; ctx.fillRect(xx, yy, 5, 6); }
+    x += w + 2 + rnd() * 10;
+  }
+  return t.tex;
+}
+function makePlant(x, y, z, s){
+  const g = new THREE.Group(); g.position.set(x, y, z); g.scale.setScalar(s); scene.add(g);
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.17, 0.42, 20), std('#d9d2c7', { roughness: 0.8 }));
+  pot.position.y = 0.21; pot.castShadow = true; pot.receiveShadow = true; g.add(pot);
+  const leaf = ['#3f7d4a', '#4f8f55', '#2f6b3e'].map(c => std(c, { roughness: 0.8, flatShading: true }));
+  for (let i = 0; i < 9; i++){
+    const l = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17 + Math.random() * 0.12, 0), leaf[i % 3]);
+    const a = Math.random() * PI * 2, r = Math.random() * 0.18;
+    l.position.set(Math.cos(a) * r, 0.55 + Math.random() * 0.65, Math.sin(a) * r); l.scale.y = 1.3; l.castShadow = true; g.add(l);
+  }
+}
+
+// ---------- the room ----------
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 18), std('#ffffff', { map: woodTexture(), roughness: 0.55 }));
+floor.rotation.x = -PI / 2; floor.receiveShadow = true; scene.add(floor);
+{
+  const ct = carpetTexture();
+  const carpet = (w, d, x, z, col) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), std(col, { map: ct, roughness: 0.95 }));
+    m.rotation.x = -PI / 2; m.position.set(x, 0.006, z); m.receiveShadow = true; scene.add(m);
+  };
+  carpet(24.5, 4.4, 0, -4.6, '#6a7382');
+  carpet(13, 3.2, 0, 2.9, '#6a7382');
+  carpet(4.4, 4.2, -12.7, 1.9, '#7d6f62');
+  carpet(5, 3.4, -10, 7.4, '#8a7660');
+}
+const wallMat = std('#e8e4de', { roughness: 0.9 });
+[box(30.4, 3.2, 0.2, wallMat, 0, 1.6, -9.1), box(0.2, 3.2, 18.2, wallMat, -15.1, 1.6, 0), box(0.2, 3.2, 18.2, wallMat, 15.1, 1.6, 0)]
+  .forEach(w => { w.castShadow = false; });
+{
+  const skirt = std('#3b3f46');
+  box(30, 0.1, 0.04, skirt, 0, 0.05, -8.98); box(0.04, 0.1, 18, skirt, -14.98, 0.05, 0); box(0.04, 0.1, 18, skirt, 14.98, 0.05, 0);
+}
+// windows
+const winTexDay = windowTexture(false), winTexNight = windowTexture(true);
+const winMats = [];
+{
+  const frameM = std('#2a2e35', { roughness: 0.5, metalness: 0.4 }), sill = std('#d8d3cc');
+  [-11, -6.5, 6.5, 11].forEach((x, i) => {
+    const m = new THREE.MeshBasicMaterial({ map: winTexDay, toneMapped: false }); winMats.push(m);
+    const g = new THREE.PlaneGeometry(3.6, 2.0); const uv = g.attributes.uv;
+    for (let k = 0; k < uv.count; k++) uv.setX(k, (uv.getX(k) + i) / 4);
+    const p = new THREE.Mesh(g, m); p.position.set(x, 1.75, -8.995); scene.add(p);
+    box(3.7, 0.06, 0.08, frameM, x, 2.78, -8.96); box(3.7, 0.06, 0.08, frameM, x, 0.72, -8.96);
+    box(0.06, 2.1, 0.08, frameM, x - 1.83, 1.75, -8.96); box(0.06, 2.1, 0.08, frameM, x + 1.83, 1.75, -8.96);
+    box(0.04, 2.0, 0.06, frameM, x, 1.75, -8.96);
+    box(3.8, 0.04, 0.2, sill, x, 0.7, -8.9);
+  });
+}
+// big status screen on the back wall
+const screenC = canvasTex(1024, 440);
+box(6.3, 2.75, 0.08, std('#111317', { roughness: 0.4, metalness: 0.3 }), 0, 1.85, -8.95);
+{
+  const sp = new THREE.Mesh(new THREE.PlaneGeometry(6.1, 2.62), new THREE.MeshBasicMaterial({ map: screenC.tex, toneMapped: false }));
+  sp.position.set(0, 1.85, -8.905); scene.add(sp);
+}
+// whiteboard on the left wall (kickoff huddle area)
+const wbC = canvasTex(1024, 384);
+{
+  const alu = std('#9aa0a8', { metalness: 0.5, roughness: 0.4 });
+  box(0.06, 1.55, 3.9, alu, -14.96, 1.55, 1.8);
+  const wbp = new THREE.Mesh(new THREE.PlaneGeometry(3.75, 1.42), std('#ffffff', { map: wbC.tex, roughness: 0.35 }));
+  wbp.rotation.y = PI / 2; wbp.position.set(-14.925, 1.55, 1.8); scene.add(wbp);
+  box(0.12, 0.03, 3.0, alu, -14.88, 0.8, 1.8);
+}
+// bookshelf
+{
+  box(0.4, 2.0, 2.4, std('#6b4f3a', { roughness: 0.7 }), -14.78, 1.0, -6.0);
+  const cols = ['#b91c1c', '#1d4ed8', '#15803d', '#ca8a04', '#334155', '#7c3aed', '#e5e7eb'];
+  for (let s = 0; s < 4; s++){
+    let z = -7.1;
+    while (z < -4.95){
+      const w = 0.05 + Math.random() * 0.05, h = 0.22 + Math.random() * 0.1;
+      box(0.24, h, w, std(cols[Math.floor(Math.random() * cols.length)]), -14.52, 0.25 + s * 0.48 + h / 2, z + w / 2);
+      z += w + 0.008;
+    }
+  }
+}
+// coffee station
+{
+  box(0.65, 0.92, 2.2, std('#e9e6e1'), 14.65, 0.46, -7.2);
+  box(0.7, 0.04, 2.25, std('#4a3b30', { roughness: 0.6 }), 14.65, 0.94, -7.2);
+  box(0.36, 0.45, 0.34, MATS.dark, 14.7, 1.185, -7.7);
+  box(0.4, 0.7, 2.2, std('#e9e6e1'), 14.8, 2.25, -7.2);
+  ['#e2e8f0', '#fca5a5', '#93c5fd'].forEach((c, i) => {
+    const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.036, 0.1, 14), std(c));
+    mug.position.set(14.55, 1.01, -7.0 + i * 0.14); mug.castShadow = true; scene.add(mug);
+  });
+}
+const COFFEE = [
+  { x:13.7, z:-7.5, az:-3.3, face: PI/2 },
+  { x:12.8, z:-6.4, az:-3.3, face: 2.4 },
+];
+// lounge
+{
+  const sofaM = std('#56606e', { roughness: 0.95 });
+  box(3.0, 0.42, 0.9, sofaM, -10, 0.21, 8.35); box(3.0, 0.5, 0.22, sofaM, -10, 0.62, 8.7);
+  box(0.22, 0.58, 0.9, sofaM, -11.5, 0.29, 8.35); box(0.22, 0.58, 0.9, sofaM, -8.5, 0.29, 8.35);
+  box(1.4, 0.05, 0.7, MATS.wood, -10, 0.42, 7.0);
+  [[-0.62,-0.28],[0.62,-0.28],[-0.62,0.28],[0.62,0.28]].forEach(([x,z]) => box(0.04, 0.4, 0.04, MATS.metal, -10 + x, 0.2, 7.0 + z));
+}
+// server racks (DevOps deploys here)
+const racks = [];
+{
+  const rackM = std('#1d2025', { roughness: 0.5, metalness: 0.4 });
+  [1.65, 2.4].forEach(z => {
+    box(0.9, 2.0, 0.7, rackM, 12.3, 1.0, z);
+    const t = canvasTex(128, 256);
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 1.85), new THREE.MeshBasicMaterial({ map: t.tex, toneMapped: false }));
+    p.rotation.y = -PI / 2; p.position.set(11.844, 1.0, z); scene.add(p);
+    racks.push(t);
+  });
+}
+[[-14.3,-8.4,1.1],[14.3,-5.1,1],[-14.3,5.2,1],[14.3,8.3,1.2],[-8.4,-8.5,0.9],[8.4,-8.5,0.9],[-7.4,8.4,1]]
+  .forEach(([x,z,s]) => makePlant(x, 0, z, s));
+
+// ---------- desks, chairs and people ----------
+function buildDesk(a){
+  const g = new THREE.Group(); g.position.set(a.dx, 0, a.dz); scene.add(g);
+  box(1.5, 0.04, 0.75, MATS.wood, 0, 0.74, 0, g);
+  box(0.04, 0.72, 0.68, MATS.metal, -0.71, 0.36, 0, g); box(0.04, 0.72, 0.68, MATS.metal, 0.71, 0.36, 0, g);
+  box(1.38, 0.32, 0.02, MATS.metal, 0, 0.52, -0.33, g);
+  box(0.22, 0.015, 0.16, MATS.dark, 0, 0.7675, -0.2, g);
+  box(0.04, 0.24, 0.03, MATS.dark, 0, 0.88, -0.24, g);
+  box(0.68, 0.41, 0.03, MATS.dark, 0, 1.08, -0.23, g);
+  a.monitor = canvasTex(256, 150);
+  const sp = new THREE.Mesh(new THREE.PlaneGeometry(0.64, 0.375), new THREE.MeshBasicMaterial({ map: a.monitor.tex, toneMapped: false }));
+  sp.position.set(0, 1.08, -0.2135); g.add(sp);
+  box(0.44, 0.018, 0.14, MATS.key, 0, 0.769, 0.1, g);
+  box(0.06, 0.02, 0.1, MATS.key, 0.33, 0.77, 0.12, g);
+  const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.036, 0.1, 16), std(a.mug));
+  mug.position.set(-0.55, 0.81, 0.05); mug.castShadow = true; g.add(mug);
+  box(0.2, 0.012, 0.28, std('#f4f1ea'), -0.42, 0.766, -0.14, g).rotation.y = 0.2;
+  if (['systems_analyst', 'backend_dev', 'qa'].includes(a.id)) makePlant(a.dx + 0.6, 0.76, a.dz - 0.25, 0.32);
+  // office chair
+  const c = new THREE.Group();
+  box(0.48, 0.07, 0.46, MATS.fabric, 0, 0.47, 0, c);
+  box(0.46, 0.52, 0.06, MATS.fabric, 0, 0.8, -0.25, c);
+  box(0.05, 0.3, 0.04, MATS.dark, 0, 0.55, -0.23, c);
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.36, 10), MATS.dark); col.position.y = 0.26; col.castShadow = true; c.add(col);
+  for (let i = 0; i < 5; i++){ const ang = i / 5 * PI * 2; box(0.04, 0.03, 0.3, MATS.dark, Math.sin(ang) * 0.14, 0.06, Math.cos(ang) * 0.14, c).rotation.y = ang; }
+  c.position.set(a.dx, 0, a.dz + 0.68); scene.add(c);
+  a.chair = c;
+}
+function buildPerson(a){
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const shirt = std(new THREE.Color(a.hex).lerp(new THREE.Color('#9aa3ad'), 0.3), { roughness: 0.85 });
+  const skin = std(a.skin, { roughness: 0.6 }), hair = std(a.hair, { roughness: 0.9 });
+  const pants = std(a.pants, { roughness: 0.85 }), shoe = std('#1b1d21', { roughness: 0.5 });
+  const mesh = (geo, mat, x, y, z, parent) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
+  const cap = (r, l) => new THREE.CapsuleGeometry(r, l, 4, 12);
+  mesh(new THREE.BoxGeometry(0.32, 0.16, 0.2), pants, 0, 0.95, 0, body);
+  const legs = [-1, 1].map(s => {
+    const hip = new THREE.Group(); hip.position.set(s * 0.095, 0.92, 0); body.add(hip);
+    mesh(cap(0.075, 0.28), pants, 0, -0.21, 0, hip);
+    const knee = new THREE.Group(); knee.position.set(0, -0.42, 0); hip.add(knee);
+    mesh(cap(0.063, 0.3), pants, 0, -0.21, 0, knee);
+    mesh(new THREE.BoxGeometry(0.1, 0.07, 0.24), shoe, 0, -0.44, 0.05, knee);
+    return { hip, knee };
+  });
+  mesh(cap(0.185, 0.3), shirt, 0, 1.27, 0, body).scale.set(1, 1, 0.68);
+  mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.1, 10), skin, 0, 1.56, 0, body);
+  const head = new THREE.Group(); head.position.set(0, 1.6, 0); body.add(head);
+  mesh(new THREE.SphereGeometry(0.125, 20, 16), skin, 0, 0.12, 0, head).scale.set(0.92, 1.05, 1);
+  mesh(new THREE.SphereGeometry(0.132, 20, 12, 0, PI * 2, 0, PI * 0.52), hair, 0, 0.135, -0.012, head);
+  mesh(new THREE.SphereGeometry(0.02, 8, 6), skin, 0, 0.11, 0.12, head);
+  const arms = [-1, 1].map(s => {
+    const sh = new THREE.Group(); sh.position.set(s * 0.235, 1.45, 0); body.add(sh);
+    mesh(cap(0.058, 0.2), shirt, 0, -0.14, 0, sh);
+    const el = new THREE.Group(); el.position.set(0, -0.29, 0); sh.add(el);
+    mesh(cap(0.048, 0.18), skin, 0, -0.12, 0, el);
+    mesh(new THREE.SphereGeometry(0.05, 10, 8), skin, 0, -0.26, 0.01, el);
+    return { sh, el };
+  });
+  scene.add(root);
+  Object.assign(a, { root, body, legs, arms, head, pose: [0, -0.2, 0, -0.2], headPose: [0, 0] });
+}
+AGENTS.forEach(a => { buildDesk(a); buildPerson(a); a.plateAnchor = new THREE.Vector3(); });
+
+// ---------- changing textures ----------
+function drawMonitor(a){
+  const ctx = a.monitor.ctx, W = 256, H = 150, st = a.state;
+  ctx.textAlign = 'left';
+  if (!a.atSeat && st !== 'done'){
+    ctx.fillStyle = '#12151b'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = a.hex; ctx.fillRect(0, 0, W, 3);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#c9d1d9'; ctx.font = '600 16px Inter, sans-serif'; ctx.fillText(a.label, 128, 66);
+    ctx.fillStyle = '#8b949e'; ctx.font = '500 11px Inter, sans-serif'; ctx.fillText('Away from desk', 128, 88);
+  } else if (st === 'working' || st === 'thinking'){
+    ctx.fillStyle = '#0d1117'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = a.hex; ctx.fillRect(0, 0, W, 14);
+    ctx.fillStyle = '#0d1117'; ctx.font = '700 9px Inter, sans-serif'; ctx.fillText(a.label + (st === 'thinking' ? ' · thinking' : ''), 6, 10);
+    const off = Math.floor(simT * (st === 'thinking' ? 1.5 : 4) + a.seed * 10);
+    const cols = [a.hex, '#8b949e', '#79c0ff', '#d2a8ff', '#7ee787', '#ffa657'];
+    for (let i = 0; i < 9; i++){
+      const n = i + off; let x = 10 + ((n * 7) % 4) * 10; const segs = 1 + ((n * 13) % 3);
+      for (let k = 0; k < segs; k++){
+        const w = 14 + ((n * 31 + k * 17) % 50);
+        ctx.globalAlpha = 0.9; ctx.fillStyle = cols[(n + k * 3) % cols.length]; ctx.fillRect(x, 22 + i * 12, w, 5); x += w + 6;
+      }
+    }
+    ctx.globalAlpha = 1;
+    if (Math.floor(simT * 2) % 2 === 0){ ctx.fillStyle = '#e6edf3'; ctx.fillRect(10, 128, 6, 8); }
+  } else if (st === 'done'){
+    ctx.fillStyle = '#0e1a14'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.arc(128, 60, 26, 0, PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(116, 61); ctx.lineTo(125, 70); ctx.lineTo(141, 51); ctx.stroke();
+    ctx.fillStyle = '#bbf7d0'; ctx.font = '700 16px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Done', 128, 112);
+  } else if (st === 'waiting_user' || st === 'blocked'){
+    const warn = st === 'waiting_user';
+    ctx.fillStyle = warn ? '#1f1708' : '#1f0b0f'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = warn ? '#f59e0b' : '#f43f5e'; ctx.fillRect(0, 0, W, 14);
+    ctx.textAlign = 'center'; ctx.font = '700 40px Inter, sans-serif'; ctx.fillText(warn ? '?' : '!', 128, 78);
+    ctx.font = '600 13px Inter, sans-serif'; ctx.fillStyle = warn ? '#fde68a' : '#fecdd3';
+    ctx.fillText(warn ? 'Waiting for your answer' : 'Blocked', 128, 112);
+  } else {
+    ctx.fillStyle = '#12151b'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = a.hex; ctx.fillRect(0, 0, W, 3);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#c9d1d9'; ctx.font = '600 16px Inter, sans-serif'; ctx.fillText(a.label, 128, 66);
+    ctx.fillStyle = '#8b949e'; ctx.font = '500 11px Inter, sans-serif'; ctx.fillText('Waiting for upstream', 128, 88);
+  }
+  ctx.textAlign = 'left';
+  a.monitor.tex.needsUpdate = true;
+}
+function drawScreen(){
+  const ctx = screenC.ctx, W = 1024, H = 440, ph = office.phaseIdx;
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0b1020'); g.addColorStop(1, '#111a2e');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#e8edf5'; ctx.font = '700 92px Inter, sans-serif'; ctx.fillText('AI STUDIO', W / 2, 118);
+  ctx.fillStyle = '#8fa0b8'; ctx.font = '600 24px Inter, sans-serif';
+  ctx.fillText(('Local multi-agent' + (office.name ? '  ·  ' + office.name : '')).toUpperCase().slice(0, 70), W / 2, 160);
+  const gap = 128, x0 = W / 2 - gap * 3, y = 250;
+  const doneUpTo = office.finished ? PHASES.length : ph;
+  ctx.lineWidth = 4; ctx.strokeStyle = '#2a3550'; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + gap * 6, y); ctx.stroke();
+  if (doneUpTo > 0){ ctx.strokeStyle = '#22c55e'; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + gap * Math.min(6, doneUpTo), y); ctx.stroke(); }
+  PHASES.forEach((p, i) => {
+    const x = x0 + i * gap, done = i < doneUpTo, act = i === ph && !office.finished;
+    const col = hexStr(byId(p.agents[0]).color);
+    ctx.beginPath(); ctx.arc(x, y, 26, 0, PI * 2); ctx.fillStyle = done ? '#16a34a' : act ? col : '#1a2238'; ctx.fill();
+    if (act){ ctx.lineWidth = 5; ctx.strokeStyle = '#ffffff'; ctx.stroke(); }
+    ctx.fillStyle = done || act ? '#ffffff' : '#7d8aa3'; ctx.font = '700 24px Inter, sans-serif'; ctx.fillText(done ? '✓' : String(i + 1), x, y + 8);
+    ctx.font = '600 18px Inter, sans-serif'; ctx.fillStyle = act ? '#ffffff' : done ? '#a7f3c0' : '#7d8aa3'; ctx.fillText(p.label, x, y + 60);
+  });
+  ctx.font = '600 30px Inter, sans-serif';
+  let line = 'Standing by…';
+  if (office.failed){ ctx.fillStyle = '#fb7185'; line = 'Run stopped — check the event log'; }
+  else if (office.finished){ ctx.fillStyle = '#4ade80'; line = '✓ Shipped — app is ready in the gallery'; }
+  else { ctx.fillStyle = '#e8edf5'; if (ph >= 0) line = `Phase ${ph + 1} · ${PHASES[ph].label} in progress`; }
+  ctx.fillText(line, W / 2, 398);
+  ctx.textAlign = 'left';
+  screenC.tex.needsUpdate = true;
+}
+let wbP = 0;
+function drawWB(p){
+  const ctx = wbC.ctx, W = 1024, H = 384;
+  ctx.fillStyle = '#f7f7f4'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(0,0,0,0.035)'; ctx.fillRect(120, 230, 380, 40); ctx.fillRect(560, 90, 300, 30);
+  if (p > 0){
+    ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.fillStyle = '#1f2937'; ctx.font = '700 34px Inter, sans-serif'; ctx.fillText('Architecture v1', 40, 56);
+    const boxes = [
+      { x:60,  y:110, w:200, h:90, label:'Web UI',   c:'#db2777', t:0.1 },
+      { x:410, y:110, w:200, h:90, label:'API',      c:'#059669', t:0.28 },
+      { x:760, y:110, w:200, h:90, label:'Database', c:'#7c3aed', t:0.46 },
+      { x:410, y:270, w:200, h:76, label:'Auth',     c:'#2563eb', t:0.62 },
+      { x:760, y:270, w:200, h:76, label:'CI / CD',  c:'#0d9488', t:0.78 },
+    ];
+    boxes.forEach(b => {
+      if (p < b.t) return;
+      ctx.globalAlpha = Math.min(1, (p - b.t) / 0.1);
+      ctx.strokeStyle = b.c; rr(ctx, b.x, b.y, b.w, b.h, 14); ctx.stroke();
+      ctx.fillStyle = b.c; ctx.font = '600 30px Inter, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(b.label, b.x + b.w / 2, b.y + b.h / 2 + 10); ctx.textAlign = 'left';
+      ctx.globalAlpha = 1;
+    });
+    ctx.strokeStyle = '#374151'; ctx.fillStyle = '#374151'; ctx.lineWidth = 4;
+    [[262,155,405,155,0.38],[612,155,755,155,0.55],[510,202,510,266,0.7],[860,202,860,266,0.88]].forEach(a => {
+      if (p < a[4]) return;
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(a[2], a[3]); ctx.stroke();
+      const ang = Math.atan2(a[3] - a[1], a[2] - a[0]);
+      ctx.beginPath(); ctx.moveTo(a[2], a[3]);
+      ctx.lineTo(a[2] - 14 * Math.cos(ang - 0.45), a[3] - 14 * Math.sin(ang - 0.45));
+      ctx.lineTo(a[2] - 14 * Math.cos(ang + 0.45), a[3] - 14 * Math.sin(ang + 0.45)); ctx.closePath(); ctx.fill();
+    });
+  }
+  wbC.tex.needsUpdate = true;
+}
+function drawRack(){
+  racks.forEach(rk => {
+    const ctx = rk.ctx; ctx.fillStyle = '#16181c'; ctx.fillRect(0, 0, 128, 256);
+    for (let u = 0; u < 10; u++){
+      const y = 8 + u * 24;
+      ctx.fillStyle = '#22252b'; ctx.fillRect(8, y, 112, 20);
+      ctx.fillStyle = '#0f1114'; for (let v = 0; v < 6; v++) ctx.fillRect(44 + v * 12, y + 6, 8, 8);
+      for (let l = 0; l < 3; l++){
+        let col;
+        if (office.rackMode === 'deploying') col = Math.random() < 0.6 ? '#2dd4bf' : '#0b3b36';
+        else if (office.rackMode === 'live') col = '#22c55e';
+        else col = Math.random() < 0.1 ? '#f59e0b' : (Math.random() < 0.7 ? '#16a34a' : '#0d2b18');
+        ctx.fillStyle = col; ctx.fillRect(14 + l * 9, y + 8, 5, 5);
+      }
+    }
+    rk.tex.needsUpdate = true;
+  });
+}
+
+// ---------- simulation primitives ----------
+let simT = 0, runId = 0, waiters = [];
+const docs = [];
+const office = { phaseIdx: -1, maxPhaseIdx: -1, name: '', huddleDone: false, rackMode: 'idle', finished: false, failed: false };
+
+function wait(s){
+  const id = runId;
+  return new Promise((res, rej) => waiters.push({ t: simT + s, res, rej }))
+    .then(v => { if (id !== runId) throw CANCEL; return v; });
+}
+// Walk along the aisles (never through desks): own aisle → lane → target aisle → spot.
+function route(f, t){
+  const pts = [];
+  if (Math.abs(f.az - t.az) < 0.01){
+    pts.push({ x: f.x, z: f.az }, { x: t.x, z: t.az });
+  } else {
+    let L = -7;
+    if (!(t.huddle || f.huddle)){
+      let best = 1e9;
+      [-7, -2, 2, 7].forEach(l => { const c = Math.abs(f.x - l) + Math.abs(l - t.x); if (c < best - 0.01){ best = c; L = l; } });
+    }
+    pts.push({ x: f.x, z: f.az }, { x: L, z: f.az }, { x: L, z: t.az }, { x: t.x, z: t.az });
+  }
+  pts.push({ x: t.x, z: t.z });
+  return pts;
+}
+// Catch-up mode: when the event queue is backed up or the project is
+// already finished, the office skips path animation and just snaps the
+// agent to their target so captions stay aligned with current reality.
+let catchupMode = false;
+function _snap(a, spot){
+  a.anim = 'idle'; a.lookAt = null;
+  if (a.job){ const j = a.job; a.job = null; try { j.rej(CANCEL); } catch {} }
+  a.at = spot;
+  a.model.position.set(spot.x, 0, spot.z);
+  if (spot.face != null) a.model.rotation.y = spot.face;
+  if (spot.seat){ a.sit = 1; a.sitTarget = 1; } else { a.sit = 0; a.sitTarget = 0; }
+}
+function walk(a, spot){
+  const id = runId;
+  a.anim = 'idle'; a.lookAt = null;
+  // Snap when catching up so the simulation doesn't fall further behind.
+  if (catchupMode){
+    _snap(a, spot);
+    return Promise.resolve().then(v => { if (id !== runId) throw CANCEL; return v; });
+  }
+  return new Promise((res, rej) => {
+    if (a.job){ const j = a.job; a.job = null; j.rej(CANCEL); }
+    if (a.at === spot){ if (spot.seat) a.sitTarget = 1; res(); return; }
+    a.job = { stage: a.sit > 0.02 ? 'rise' : 'move', path: route(a.at, spot), spot, res, rej };
+    a.sitTarget = 0;
+  }).then(v => { if (id !== runId) throw CANCEL; return v; });
+}
+const visitSpot = (b, side) => ({ x: b.dx + side * 0.98, z: b.dz + 0.66, az: b.az, face: side > 0 ? -PI/2 : PI/2 });
+
+function makeDoc(a){
+  const g = new THREE.Group();
+  const f = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.03, 0.31), std(a.hex, { roughness: 0.5 })); f.castShadow = true; g.add(f);
+  const p = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.008, 0.27), std('#f7f5f0')); p.position.y = 0.019; g.add(p);
+  docs.push(g); return g;
+}
+function carry(a, doc){ doc.removeFromParent(); a.body.add(doc); doc.position.set(0, 1.19, 0.36); doc.rotation.set(0.15, 0, 0); a.carrying = doc; }
+function dropOnDesk(doc, b){
+  const n = b.deskSlots++;
+  doc.removeFromParent();
+  doc.position.set(b.dx + 0.4 + (n % 2) * 0.02, 0.775 + n * 0.036, b.dz + 0.02);
+  doc.rotation.set(0, ((n % 3) - 1) * 0.15, 0); scene.add(doc);
+}
+
+// ---------- state + nameplates ----------
+function refreshAnim(a){
+  a.anim = (a.state === 'working' || a.state === 'thinking') ? 'type'
+    : a.state === 'waiting_user' ? 'ask' : a.state === 'blocked' ? 'blocked' : 'idle';
+}
+function setAgentState(id, state){
+  const a = byId(id); if (!a) return;
+  a.state = state;
+  if (a.atSeat && !a.busy) refreshAnim(a);
+  drawMonitor(a); refreshPlate(a);
+}
+// Queue a visual action for one agent; actions for the same agent run in order.
+function act(a, fn){
+  const id = runId;
+  a.chain = a.chain.then(async () => {
+    if (id !== runId) return;
+    a.busy = true; refreshPlate(a);
+    try { await fn(); }
+    finally {
+      if (id === runId){ a.busy = false; a.tag = null; a.lookAt = null; if (a.atSeat) refreshAnim(a); refreshPlate(a); }
+    }
+  }).catch(e => { if (e !== CANCEL) console.error(e); });
+  return a.chain;
+}
+
+const platesEl = document.getElementById('plates');
+AGENTS.forEach(a => {
+  const p = document.createElement('div');
+  p.className = 'plate'; p.id = 'plate-' + a.id;
+  p.innerHTML = `<span class="swatch" style="background:${a.hex};color:${a.hex}"></span>
+    <span><b>${a.label}</b> <span style="color:var(--dim)">${a.sub}</span></span>
+    <span class="state">IDLE</span>`;
+  platesEl.appendChild(p);
+  a.plateEl = p; a.plateStateEl = p.querySelector('.state');
+});
+const TAG_STYLE = {
+  working:      ['rgba(99,102,241,.25)', '#c7d2fe'],
+  thinking:     ['rgba(129,140,248,.22)', '#c7d2fe'],
+  waiting_user: ['rgba(245,158,11,.22)', '#fde68a'],
+  blocked:      ['rgba(244,63,94,.22)', '#fecdd3'],
+  done:         ['rgba(16,185,129,.2)', '#86efac'],
+  idle:         ['rgba(255,255,255,.06)', '#94a3b8'],
+};
+function refreshPlate(a){
+  if (!a.plateEl) return;
+  const text = a.tag || (a.state === 'waiting_user' ? 'NEEDS YOU' : (a.state || 'idle').toUpperCase());
+  const [bg, fg] = a.tag ? ['rgba(168,85,247,.25)', '#e9d5ff'] : (TAG_STYLE[a.state] || TAG_STYLE.idle);
+  if (a.plateStateEl.textContent !== text) a.plateStateEl.textContent = text;
+  a.plateStateEl.style.background = bg; a.plateStateEl.style.color = fg;
+  a.plateEl.classList.toggle('active', !!a.tag || a.state === 'working' || a.state === 'thinking');
+}
+function updatePlates(){
+  const r = canvas.getBoundingClientRect();
+  AGENTS.forEach(a => {
+    a.plateAnchor.set(a.x, 2.15 + a.body.position.y, a.z);
+    const p = a.plateAnchor.clone().project(camera);
+    const inFront = p.z < 1;
+    a.plateEl.style.display = inFront ? 'flex' : 'none';
+    a.plateEl.style.left = ((p.x * 0.5 + 0.5) * r.width) + 'px';
+    a.plateEl.style.top = ((-p.y * 0.5 + 0.5) * r.height) + 'px';
+  });
+}
+
+// ---------- choreography ----------
+function resetOffice(name){
+  runId++;
+  const old = waiters; waiters = []; old.forEach(w => w.rej(CANCEL));
+  AGENTS.forEach(a => {
+    if (a.job){ const j = a.job; a.job = null; j.rej(CANCEL); }
+    Object.assign(a, {
+      chain: Promise.resolve(), at: a.seatSpot, atSeat: true, x: a.seatSpot.x, z: a.seatSpot.z,
+      yaw: PI, targetYaw: PI, sit: 1, sitTarget: 1, walkAmt: 0, walkPhase: 0, anim: 'idle', lookAt: null,
+      carrying: null, deskSlots: 0, holding: false, busy: false, tag: null, state: 'idle',
+      lastBounce: -99, deploying: false, visitSide: -1,
+    });
+    drawMonitor(a); refreshPlate(a);
+  });
+  docs.forEach(d => d.removeFromParent()); docs.length = 0;
+  Object.assign(office, { phaseIdx: -1, maxPhaseIdx: -1, huddleDone: false, rackMode: 'idle', finished: false, failed: false });
+  if (name != null) office.name = name;
+  wbP = 0; drawWB(0); drawScreen(); drawRack();
+}
+
+// Carry the finished deliverable to the next agent's desk and hand it over.
+async function deliver(from, to){
+  const label = DOC_NAME[from.id] || 'deliverable';
+  const doc = makeDoc(from); carry(from, doc);
+  from.tag = '→ ' + to.label; refreshPlate(from);
+  to.visitSide = -to.visitSide;
+  await walk(from, visitSpot(to, to.visitSide));
+  from.anim = 'talk'; from.lookAt = to;
+  const free = !to.busy && to.atSeat;
+  if (free){ to.lookAt = to.lookAt || from; to.anim = 'listen'; }
+  await wait(2.4);
+  dropOnDesk(doc, to); from.carrying = null;
+  if (free && !to.busy){ to.lookAt = null; refreshAnim(to); }
+  setCaption(from.label, `handed the ${label} to ${to.label}`);
+  from.lookAt = null; from.tag = null; refreshPlate(from);
+  await walk(from, from.seatSpot);
+}
+// Architect runs a short kickoff at the whiteboard with the dev team.
+function kickoff(arch, devs){
+  office.huddleDone = true; arch.holding = false;
+  const doc = makeDoc(arch);
+  let endMeeting; const over = new Promise(r => { endMeeting = r; });
+  const arrivals = devs.map((d, i) => {
+    let arrived; const p = new Promise(r => { arrived = r; });
+    act(d, async () => {
+      d.tag = 'KICKOFF'; refreshPlate(d);
+      await wait(i * 0.7);
+      await walk(d, HUDDLE.aud[i % 3]);
+      arrived(); d.anim = 'listen'; d.lookAt = arch;
+      await over;
+      d.lookAt = null; await wait(i * 0.4);
+      await walk(d, d.seatSpot);
+    });
+    return p;
+  });
+  act(arch, async () => {
+    carry(arch, doc); arch.tag = 'KICKOFF'; refreshPlate(arch);
+    await walk(arch, HUDDLE.presenter);
+    doc.removeFromParent(); doc.position.set(-14.82, 0.83, 3.0); doc.rotation.set(0, 0.3, 0); scene.add(doc); arch.carrying = null;
+    await Promise.race([Promise.all(arrivals), wait(25)]);
+    setCaption(arch.label, 'walking the dev team through the architecture');
+    arch.anim = 'present';
+    for (let i = 1; i <= 18; i++){
+      arch.lookAt = (i % 8) < 5 ? { x: -15, z: 1.8 } : { x: -12, z: 1.9 };
+      await wait(0.35); wbP = i / 18; drawWB(wbP);
+    }
+    endMeeting(); arch.lookAt = null;
+    await walk(arch, arch.seatSpot);
+  });
+}
+// Reviewer / QA walks back to a developer's desk with a change request.
+function reportBack(reporter, target){
+  if (simT - target.lastBounce < 8) return;
+  target.lastBounce = simT;
+  act(reporter, async () => {
+    reporter.tag = 'CHANGE REQUEST'; refreshPlate(reporter);
+    await walk(reporter, visitSpot(target, 1));
+    reporter.anim = 'talk'; reporter.lookAt = target;
+    const free = !target.busy && target.atSeat;
+    if (free){ target.lookAt = reporter; target.anim = 'listen'; }
+    setCaption(reporter.label, `asked ${target.label} for changes`);
+    await wait(2.6);
+    if (free && !target.busy){ target.lookAt = null; refreshAnim(target); }
+    await walk(reporter, reporter.seatSpot);
+  });
+}
+function goDeploy(ops){
+  ops.deploying = true;
+  act(ops, async () => {
+    ops.tag = '→ SERVER RACKS'; refreshPlate(ops);
+    await walk(ops, RACK_SPOT);
+    office.rackMode = 'deploying'; ops.anim = 'rack';
+  });
+}
+function finishDeploy(ops){
+  if (!ops.deploying) return;
+  ops.deploying = false;
+  act(ops, async () => {
+    office.rackMode = 'live'; ops.tag = 'LIVE'; refreshPlate(ops);
+    await wait(1.5);
+    await walk(ops, ops.seatSpot);
+  });
+}
+function celebrate(){
+  office.finished = true; drawScreen();
+  AGENTS.forEach(a => act(a, async () => { a.anim = 'cheer'; await wait(3.5); }));
+}
+function onActive(a){
+  const pi = phaseOf(a.id);
+  if (pi < 0) return;
+  if (pi < office.maxPhaseIdx){                       // work bounced back (review / QA found issues)
+    const reporter = PHASES[office.maxPhaseIdx].agents.map(byId).find(Boolean);
+    if (reporter && reporter !== a) reportBack(reporter, a);
+    return;
+  }
+  if (pi > office.phaseIdx){ office.phaseIdx = pi; office.maxPhaseIdx = Math.max(office.maxPhaseIdx, pi); drawScreen(); }
+  AGENTS.filter(u => u.holding && phaseOf(u.id) < pi).forEach(u => {
+    if (PHASES[pi].key === 'development' && u.id === 'architect' && !office.huddleDone){
+      kickoff(u, PHASES[pi].agents.map(byId));
+    } else {
+      u.holding = false; act(u, () => deliver(u, a));
+    }
+  });
+  if (a.id === 'devops' && !a.deploying) goDeploy(a);
+}
+const stateOf = ev => typeof ev.payload?.to === 'string' ? ev.payload.to : (ev.payload?.to?.value || 'idle');
+// Keep a lightweight rolling queue depth of recent events so the office
+// can decide when to skip walks and catch up to current state.
+let _evTimes = [];
+function officeEvent(ev){
+  const now = performance.now();
+  _evTimes.push(now);
+  while (_evTimes.length && now - _evTimes[0] > 2500) _evTimes.shift();
+  catchupMode = office.finished || _evTimes.length > 4;
+  const a = byId(ev.agent);
+  switch (ev.type){
+    case 'project.created':
+      if (ev.payload?.name){ office.name = ev.payload.name; drawScreen(); }
+      break;
+    case 'project.started':
+      resetOffice(projectNames[ev.project_id] ?? null);
+      // Only reset the deliverables visible to the user if this is the
+      // focused project. Otherwise the cards of other projects stay intact.
+      if (ev.project_id && !focusProjectId){
+        setFocusProject(ev.project_id);     // auto-focus the running one
+      } else if (ev.project_id === focusProjectId){
+        delivByProject[ev.project_id] = {};
+        delivRenderFocused();
+      }
+      break;
+    case 'project.finished':
+      if (ev.payload?.failed){ office.failed = true; drawScreen(); } else celebrate();
+      break;
+    case 'project.failed':
+      office.failed = true; drawScreen();
+      break;
+    case 'agent.state_changed': {
+      if (!a) return;
+      const to = stateOf(ev), prev = a.state;
+      setAgentState(a.id, to);
+      const active = s => s === 'thinking' || s === 'working';
+      if (active(to) && !active(prev)) onActive(a);
+      // Safety net: if backend timed out on a question and resumed without an
+      // explicit question.answered round, make sure the agent stops staring at
+      // the camera and drops its raised hand.
+      if (prev === 'waiting_user' && to !== 'waiting_user' && a.needsAnswer){
+        const stillAsking = Object.values(bubbles).some(x => x.agent === a);
+        if (!stillAsking){ a.needsAnswer = false; a.lookAt = null; }
+      }
+      if (to === 'done' && a.id === 'devops') finishDeploy(a);
+      break;
+    }
+    case 'task.started':
+      // Make the start visible — tag the plate briefly so the viewer sees the
+      // agent lift off before any state_changed arrives.
+      if (a){
+        a.tag = 'STARTED'; refreshPlate(a);
+        setTimeout(() => { if (a.tag === 'STARTED'){ a.tag = null; refreshPlate(a); } }, 1200);
+      }
+      break;
+    case 'task.finished':
+      if (!a) return;
+      a.holding = true; setAgentState(a.id, 'done');
+      if (a.id === 'devops') finishDeploy(a);
+      break;
+    case 'task.failed':
+      if (a){
+        setAgentState(a.id, 'blocked');
+        a.tag = 'FAILED'; refreshPlate(a);
+      }
+      break;
+    case 'answers.received': {
+      // Your reply landed — agent nods and resumes thinking.
+      if (!a) return;
+      a.tag = 'RE-THINKING'; refreshPlate(a);
+      act(a, async () => {
+        a.anim = 'listen'; a.lookAt = null;
+        await wait(0.8);
+      });
+      setTimeout(() => { if (a.tag === 'RE-THINKING'){ a.tag = null; refreshPlate(a); } }, 2000);
+      break;
+    }
+    case 'file.written': {
+      // The dev agent just committed one or more files — materialise a paper
+      // deliverable on their desk so you can see the work pile up.
+      if (!a) return;
+      const n = (ev.payload?.paths || []).length || 1;
+      for (let i = 0; i < Math.min(n, 3); i++){
+        const d = makeDoc(a);
+        dropOnDesk(d, a);
+      }
+      a.tag = 'COMMITTED'; refreshPlate(a);
+      setTimeout(() => { if (a.tag === 'COMMITTED'){ a.tag = null; refreshPlate(a); } }, 1800);
+      break;
+    }
+    case 'app.launched':
+      // Devops just put the app live — flip the rack LEDs to green.
+      office.rackMode = 'live';
+      if (a){
+        a.tag = 'LIVE'; refreshPlate(a);
+        setTimeout(() => { if (a.tag === 'LIVE'){ a.tag = null; refreshPlate(a); } }, 2500);
+      }
+      drawScreen();
+      break;
+    case 'handoff': {
+      const f = byId(ev.payload?.from_agent || ev.agent), t = byId(ev.payload?.to_agent);
+      if (f && t && f !== t && f.holding){ f.holding = false; act(f, () => deliver(f, t)); }
+      break;
+    }
+    case 'interagent.asked': {
+      const asker  = byId(ev.payload?.from_agent || ev.agent);
+      const target = byId(ev.payload?.to_agent);
+      const q      = ev.payload?.question || '';
+      if (!asker || !target) break;
+      asker.tag  = '→ asking ' + target.label; refreshPlate(asker);
+      target.tag = 'incoming Q'; refreshPlate(target);
+      showInteragentBubble(asker, `asks ${target.label}`, q, 'ia-ask-'+Date.now());
+      act(asker, async () => {
+        await walk(asker, visitSpot(target, +1));
+        asker.anim = 'talk'; asker.lookAt = { x: target.x, z: target.z };
+        target.lookAt = { x: asker.x, z: asker.z };
+        await wait(1.2);
+      });
+      break;
+    }
+    case 'interagent.answered': {
+      const answerer = byId(ev.payload?.from_agent || ev.agent);   // the target now speaking
+      const asker    = byId(ev.payload?.to_agent);                 // the original asker
+      const ans      = ev.payload?.answer || '';
+      if (!answerer || !asker) break;
+      answerer.tag = '→ answering ' + asker.label; refreshPlate(answerer);
+      clearInteragentBubblesFor(asker);
+      showInteragentBubble(answerer, `answers ${asker.label}`, ans, 'ia-ans-'+Date.now());
+      act(answerer, async () => {
+        answerer.anim = 'talk'; answerer.lookAt = { x: asker.x, z: asker.z };
+        await wait(1.6);
+        if (answerer.tag && answerer.tag.startsWith('→ ')){ answerer.tag = null; refreshPlate(answerer); }
+      });
+      act(asker, async () => {
+        asker.anim = 'listen'; asker.lookAt = { x: answerer.x, z: answerer.z };
+        await wait(1.6);
+        await walk(asker, asker.seatSpot);
+        asker.sitTarget = 1; asker.lookAt = null;
+        if (asker.tag && asker.tag.startsWith('→ ')){ asker.tag = null; refreshPlate(asker); }
+      });
+      // auto-dismiss the answer bubble after a beat
+      setTimeout(() => clearInteragentBubblesFor(answerer), 4500);
+      break;
+    }
+    case 'interagent.escalated': {
+      const target = byId(ev.payload?.from_agent || ev.agent);         // the peer that couldn't answer
+      const asker  = byId(ev.payload?.original_asker);
+      const q      = ev.payload?.question || '';
+      if (!target) break;
+      target.tag = '↑ asking USER'; refreshPlate(target);
+      showInteragentBubble(target, 'escalates to you', q, 'ia-esc-'+Date.now(), true);
+      act(target, async () => {
+        target.anim = 'ask'; target.lookAt = CAMERA_LOOK_TARGET;
+        await wait(1.8);
+      });
+      if (asker){
+        act(asker, async () => {
+          asker.anim = 'idle'; asker.lookAt = { x: target.x, z: target.z };
+          await wait(1.2);
+        });
+      }
+      break;
+    }
+  }
+}
+
+// --- interagent speech bubbles (separate pool from the user-question bubbles)
+const iaBubbles = {};
+function showInteragentBubble(agent, headline, text, key, warn=false){
+  const b = document.createElement('div');
+  b.className = 'bubble' + (warn ? ' warn' : '');
+  b.innerHTML = `<b>${escapeHtml(agent.label)} ${escapeHtml(headline)}</b>${escapeHtml(text)}`;
+  bubblesEl.appendChild(b);
+  iaBubbles[key] = { el: b, agent };
+  bubbles[key] = iaBubbles[key];     // reuse the per-frame projector
+  setTimeout(() => {
+    if (bubbles[key]){ bubbles[key].el.remove(); delete bubbles[key]; delete iaBubbles[key]; }
+  }, warn ? 7000 : 5000);
+}
+function clearInteragentBubblesFor(agent){
+  for (const k of Object.keys(iaBubbles)){
+    if (iaBubbles[k].agent === agent){
+      iaBubbles[k].el.remove(); delete iaBubbles[k]; delete bubbles[k];
+    }
+  }
+}
+
+// ---------- per-frame agent update ----------
+function updateAgent(a, dt){
+  const job = a.job; let moving = false;
+  if (job){
+    if (job.stage === 'rise' && a.sit <= 0.02){ job.stage = 'move'; a.atSeat = false; drawMonitor(a); }
+    if (job.stage === 'move'){
+      a.atSeat = false;
+      let step = 1.35 * dt;                        // ~normal walking pace, m/s
+      while (step > 0 && job.path.length){
+        const p = job.path[0], dx = p.x - a.x, dz = p.z - a.z, d = Math.hypot(dx, dz);
+        if (d < 1e-4){ job.path.shift(); continue; }
+        a.targetYaw = Math.atan2(dx, dz); moving = true;
+        if (step >= d){ a.x = p.x; a.z = p.z; step -= d; a.walkPhase += d * 4.3; job.path.shift(); }
+        else { a.x += dx / d * step; a.z += dz / d * step; a.walkPhase += step * 4.3; step = 0; }
+      }
+      if (!job.path.length){
+        a.at = job.spot; a.targetYaw = job.spot.face;
+        if (job.spot.seat){ a.atSeat = true; a.sitTarget = 1; job.stage = 'sit'; drawMonitor(a); } else job.stage = 'done';
+      }
+    }
+    if (job.stage === 'sit' && a.sit >= 0.98) job.stage = 'done';
+    if (job.stage === 'done'){ a.job = null; job.res(); }
+  }
+  a.sit += Math.max(-dt * 2.2, Math.min(dt * 2.2, a.sitTarget - a.sit));
+  const inTransit = moving || (a.job && a.job.stage === 'move');
+  if (!inTransit){
+    if (a.lookAt){
+      let des = Math.atan2(a.lookAt.x - a.x, a.lookAt.z - a.z);
+      if (a.atSeat && a.sit > 0.5){ const rel = wrapAng(des - a.at.face); des = a.at.face + Math.max(-1.1, Math.min(1.1, rel)); }
+      a.targetYaw = des;
+    } else if (a.at) a.targetYaw = a.at.face;
+  }
+  a.yaw += wrapAng(a.targetYaw - a.yaw) * Math.min(1, dt * 7);
+  a.walkAmt += ((moving ? 1 : 0) - a.walkAmt) * Math.min(1, dt * 8);
+
+  const s = a.sit, w = a.walkAmt, ph = a.walkPhase, sw = Math.sin(ph) * 0.55 * w, t = simT + a.seed;
+  a.legs[0].hip.rotation.x = -PI / 2 * s + sw; a.legs[1].hip.rotation.x = -PI / 2 * s - sw;
+  a.legs[0].knee.rotation.x = PI / 2 * s + w * 0.55 * Math.max(0, Math.cos(ph));
+  a.legs[1].knee.rotation.x = PI / 2 * s + w * 0.55 * Math.max(0, -Math.cos(ph));
+  a.body.position.y = -0.42 * s + Math.abs(Math.sin(ph)) * 0.035 * w;
+  a.body.rotation.z = Math.sin(ph) * 0.03 * w;
+
+  let tg, hx = 0, hy = 0;
+  const seated = s > 0.5;
+  if (w > 0.25 || inTransit){
+    tg = [-sw * 0.9, -0.25, sw * 0.9, -0.25];
+  } else {
+    switch (a.anim){
+      case 'type':    tg = [-0.8 + Math.sin(t*9)*0.03, -0.9 + Math.sin(t*17)*0.09, -0.8 + Math.sin(t*9+1)*0.03, -0.9 + Math.sin(t*15+2)*0.09]; hx = 0.12; hy = Math.sin(t*0.4)*0.12; break;
+      case 'rack':    tg = [-1.0, -0.7 + Math.sin(t*13)*0.08, -1.0, -0.7 + Math.sin(t*11+1)*0.08]; hx = 0.05; break;
+      case 'talk':    tg = [0.02, -0.2, -0.55 + Math.sin(t*2.4)*0.3, -0.9 + Math.sin(t*3.1)*0.25]; hx = Math.sin(t*2)*0.06; hy = Math.sin(t*0.9)*0.1; break;
+      case 'listen':  tg = seated ? [-0.3, -0.9, -0.3, -0.9] : [0.04, -0.15, 0.04, -0.15]; hx = Math.sin(t*1.6)*0.08; break;
+      case 'present': tg = [0.04, -0.2, -1.7 + Math.sin(t*1.3)*0.25, -0.2]; hy = Math.sin(t*0.8)*0.15; break;
+      case 'cheer':   tg = [-2.8 + Math.sin(t*9)*0.15, -0.3, -2.8 + Math.sin(t*9+1)*0.15, -0.3]; hx = -0.15; break;
+      case 'ask':
+        // Right hand up and waving, torso tilted slightly back, head looking
+        // UP toward the viewer ("sorry, boss — got a question for you?").
+        tg = [-0.35 + Math.sin(t*1.8)*0.05, -0.95, -2.85 + Math.sin(t*2.4)*0.18, -0.2 + Math.sin(t*2.4)*0.1];
+        hx = -0.28 + Math.sin(t*1.6)*0.05;      // pitch head up + gentle nod
+        hy = Math.sin(t*0.9)*0.06;              // slight side-to-side tilt
+        break;
+      case 'blocked': tg = [-0.3, -0.9, -0.3, -0.9]; hx = 0.35; break;
+      case 'coffee': { const sip = (t % 5) < 1.4; tg = [0.04, -0.15, sip ? -0.6 : -0.3, sip ? -2.0 : -1.3]; hx = sip ? -0.15 : 0; break; }
+      default:
+        tg = seated ? [-0.3, -0.9, -0.3, -0.9] : [0.05 + Math.sin(t*1.2)*0.02, -0.15, 0.05, -0.15];
+        hy = Math.sin(t*0.35)*0.35; hx = Math.sin(t*0.5)*0.05;
+    }
+  }
+  if (a.carrying) tg = [-0.55, -1.1, -0.55, -1.1];
+  const k = Math.min(1, dt * 10);
+  for (let i = 0; i < 4; i++) a.pose[i] += (tg[i] - a.pose[i]) * k;
+  a.headPose[0] += (hx - a.headPose[0]) * k; a.headPose[1] += (hy - a.headPose[1]) * k;
+  a.arms[0].sh.rotation.set(a.pose[0], 0, -0.07); a.arms[0].el.rotation.x = a.pose[1];
+  a.arms[1].sh.rotation.set(a.pose[2], 0, 0.07);  a.arms[1].el.rotation.x = a.pose[3];
+  a.head.rotation.set(a.headPose[0], a.headPose[1], 0);
+  a.root.position.set(a.x, 0, a.z); a.root.rotation.y = a.yaw;
+
+  // the chair rolls back when they stand and turns with them when seated
+  const slide = a.atSeat ? (1 - a.sit) : 1;
+  a.chair.position.set(a.dx - slide * 0.55, 0, a.dz + 0.68 + slide * 0.12);
+  a.chair.rotation.y = PI + 0.45 * slide + (a.atSeat ? wrapAng(a.yaw - PI) * a.sit : 0);
+}
+
+// ---------- day / night ----------
+let night = false;
+function applyTime(){
+  hemi.intensity = (night ? 0.16 : 0.75) * PI;
+  amb.intensity = (night ? 0.05 : 0.12) * PI;
+  sun.intensity = (night ? 0.14 : 1.25) * PI; sun.color.set(night ? 0x9fb4ff : 0xfff3e2);
+  fillLight.intensity = (night ? 0.08 : 0.35) * PI;
+  podLights.forEach(l => { l.intensity = night ? 14 : 0; });
+  winMats.forEach(m => { m.map = night ? winTexNight : winTexDay; m.needsUpdate = true; });
+  renderer.toneMappingExposure = night ? 1.15 : 1.05;
+  scene.background = new THREE.Color(night ? 0x0b0d12 : 0x22262d);
+}
+applyTime();
+const timeBtn = document.querySelector('[data-time]');
+if (timeBtn) timeBtn.addEventListener('click', () => { night = !night; timeBtn.textContent = night ? 'Day' : 'Night'; applyTime(); });
+
+// ---------- camera modes ----------
+let camMode = 'overview';
+const camModes = {
+  overview: { pos:[0, 20.5, 18.4], target:[0, 0, -0.5] },
+  top:      { pos:[0.01, 30, 0.6],  target:[0, 0, 0] },
+};
+document.querySelectorAll('[data-cam]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-cam]').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+    camMode = btn.dataset.cam;
+    if (camModes[camMode]) animateCameraTo(camModes[camMode].pos, camModes[camMode].target);
+    else { const c = actionCentroid(); animateCameraTo([c.x, 9, c.z + 9], [c.x, 0.8, c.z]); }
+  });
+});
+function animateCameraTo(pos, target){
+  const from = { x:camera.position.x, y:camera.position.y, z:camera.position.z, tx:controls.target.x, ty:controls.target.y, tz:controls.target.z };
+  const to = { x:pos[0], y:pos[1], z:pos[2], tx:target[0], ty:target[1], tz:target[2] };
+  const start = performance.now(), dur = 1200;
+  camAnimating = true;
+  function step(now){
+    const t = Math.min(1, (now - start) / dur);
+    const e = t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2) / 2;
+    camera.position.set(from.x + (to.x-from.x)*e, from.y + (to.y-from.y)*e, from.z + (to.z-from.z)*e);
+    controls.target.set(from.tx + (to.tx-from.tx)*e, from.ty + (to.ty-from.ty)*e, from.tz + (to.tz-from.tz)*e);
+    if (t < 1) requestAnimationFrame(step); else camAnimating = false;
+  }
+  requestAnimationFrame(step);
+}
+let camAnimating = false;
+function actionCentroid(){
+  let set = AGENTS.filter(a => a.job && a.job.stage === 'move');
+  if (!set.length) set = AGENTS.filter(a => a.state === 'working' || a.state === 'thinking');
+  if (!set.length) return { x: 0, z: -0.5 };
+  let x = 0, z = 0; set.forEach(a => { x += a.x; z += a.z; });
+  return { x: x / set.length, z: z / set.length };
+}
+
+// ---------- animation loop ----------
+const clock = new THREE.Clock();
+let lastTexT = 0;
+function tick(){
+  // allow bigger steps so slow frames don't make the office lag behind real events
+  const dt = Math.min(0.12, clock.getDelta());
+  simT += dt;
+  if (waiters.length){
+    const due = waiters.filter(w => w.t <= simT);
+    if (due.length){ waiters = waiters.filter(w => w.t > simT); due.forEach(w => w.res()); }
+  }
+  AGENTS.forEach(a => updateAgent(a, dt));
+  if (simT - lastTexT > 0.2){
+    lastTexT = simT;
+    AGENTS.forEach(a => { if (a.atSeat && (a.state === 'working' || a.state === 'thinking')) drawMonitor(a); });
+    drawRack();
+  }
+  if (camMode === 'follow' && !camAnimating){
+    const c = actionCentroid();
+    const nt = new THREE.Vector3(c.x, 0.8, c.z);
+    const delta = nt.sub(controls.target).multiplyScalar(Math.min(1, dt * 1.5));
+    controls.target.add(delta); camera.position.add(delta);
+  }
+  controls.update();
+  if (typeof updateCameraLookTarget === 'function') updateCameraLookTarget();
+  updatePlates();
+  if (typeof updateBubbles === 'function') updateBubbles();
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+const projectNames = {};
+resetOffice('');
+resize();
+requestAnimationFrame(tick);   // defer first frame so module-scope consts (CAMERA_LOOK_TARGET, bubbles map) are initialized first
+
+// ---------- phase bar ----------
+const phasebarEl = document.getElementById('phasebar');
+function renderPhasebar(activeIdx=-1, doneUpTo=-1){
+  phasebarEl.innerHTML='';
+  PHASES.forEach((p,i)=>{
+    const s = document.createElement('div');
+    s.className = 'step' + (i===activeIdx?' active':'') + (i<=doneUpTo && i!==activeIdx ?' done':'');
+    s.innerHTML = `<span class="dot" style="background:${i===activeIdx?'#818cf8':(i<=doneUpTo?'#10b981':'#475569')}"></span>${p.label}`;
+    phasebarEl.appendChild(s);
+    if(i<PHASES.length-1){
+      const a=document.createElement('span'); a.className='arrow'; a.textContent='→'; phasebarEl.appendChild(a);
+    }
+  });
+}
+renderPhasebar();
+
+// ---------- caption ----------
+const captionEl = document.getElementById('caption');
+function setCaption(lead, body){
+  captionEl.innerHTML = `<span class="lead">${lead}</span><span style="color:var(--dim)">— ${body}</span>`;
+}
+
+// ---------- WebSocket ----------
+const el = id => document.getElementById(id);
+function connectWS(){
+  const url = (location.protocol==='https:'?'wss://':'ws://') + location.host + '/ws/events';
+  const ws = new WebSocket(url);
+  ws.onopen = () => el('wsChip').innerHTML = '<span class="dot live"></span>Live';
+  ws.onclose = () => { el('wsChip').innerHTML = '<span class="dot err"></span>reconnecting…'; setTimeout(connectWS,1500); };
+  ws.onmessage = m => { try { handleEvent(JSON.parse(m.data)); } catch{} };
+}
+
+let realActivity = false;
+let currentProjectId = null;
+function handleEvent(ev){
+  if(ev.type==='resource.sample'){ renderTelemetry(ev.payload||{}); return; }
+  if(!realActivity){ realActivity = true; demoToken++; resetOffice(null); }
+  if (ev.project_id) currentProjectId = ev.project_id;
+  appendLog(ev);
+
+  if(ev.type==='questions.asked'){
+    showQuestions(ev);
+    return;
+  }
+  if(ev.type==='question.answered'){
+    removeQuestion(ev.payload?.question_id);
+    return;
+  }
+  if(ev.type==='task.result'){
+    onTaskResult(ev);
+    onRevisionEvent(ev);
+    return;
+  }
+  if(ev.type==='revision.requested'){
+    onRevisionEvent(ev);
+  }
+  if(ev.type==='project.finished'){
+    onRevisionEvent(ev);
+  }
+  if(ev.type==='app.launched'){
+    // devops just launched this project's app — surface it in the preview panel
+    const pid = ev.project_id;
+    if (pid){
+      const name = projectNames[pid];
+      showPreview(pid, name);
+      refreshPreviewOptions();
+    }
+  }
+
+  // the 3D office reacts to every lifecycle event (walks, hand-offs, deploys…)
+  officeEvent(ev);
+
+  if(ev.type==='agent.state_changed'){
+    const to = stateOf(ev);
+    if(to==='working' || to==='thinking'){
+      const a = byId(ev.agent);
+      setCaption(a?.label || ev.agent, `${to} · ${ev.phase||''}`);
+      const phaseIdx = phaseOf(ev.agent);
+      if(phaseIdx>=0) renderPhasebar(phaseIdx, phaseIdx-1);
+    }
+    if(to==='waiting_user'){
+      setCaption(byId(ev.agent)?.label || ev.agent, 'has a question for you');
+    }
+  }
+  if(ev.type==='task.started'){
+    setCaption(byId(ev.agent)?.label || ev.agent, `started a task in ${ev.phase||'phase'}`);
+  }
+  if(ev.type==='interagent.asked'){
+    const f = byId(ev.payload?.from_agent)?.label || ev.payload?.from_agent;
+    const t = byId(ev.payload?.to_agent)?.label || ev.payload?.to_agent;
+    setCaption(f, `asking ${t} first — role-scoped Q&A`);
+  }
+  if(ev.type==='interagent.answered'){
+    const f = byId(ev.payload?.from_agent)?.label || ev.payload?.from_agent;
+    const t = byId(ev.payload?.to_agent)?.label || ev.payload?.to_agent;
+    setCaption(f, `answered ${t} — never had to bother you`);
+  }
+  if(ev.type==='interagent.escalated'){
+    const f = byId(ev.payload?.from_agent)?.label || ev.payload?.from_agent;
+    setCaption(f, "couldn't answer either — escalating to you");
+  }
+  if(ev.type==='build.fallback_used'){
+    const paths = (ev.payload?.paths || []).join(', ');
+    setCaption(byId(ev.agent)?.label || ev.agent,
+               `⚠ LLM output invalid for ${paths} — used template fallback`);
+  }
+  if(ev.type==='task.finished'){
+    setCaption(byId(ev.agent)?.label || ev.agent, 'finished — taking the deliverable to the next desk');
+  }
+  if(ev.type==='project.created'){
+    setCaption('Orchestrator', `queued project ${ev.payload?.name||''}`);
+    loadProjects();
+    refreshPreviewOptions();
+  }
+  if(ev.type==='project.status_changed'){
+    setCaption('Orchestrator', `project is now ${ev.payload?.status}`);
+    loadProjects();
+  }
+  if(ev.type==='project.deleted'){
+    setCaption('Orchestrator', 'project deleted');
+    if (focusProjectId === ev.project_id) setFocusProject(null);
+    loadProjects(); refreshPreviewOptions();
+  }
+  if(ev.type==='project.updated'){
+    loadProjects();
+  }
+  if(ev.type==='file.written'){
+    // A dev agent just committed files — this is the strongest signal the app
+    // might be renderable now. Re-poll so the dropdown picks it up ASAP.
+    refreshPreviewOptions();
+  }
+  if(ev.type==='app.launched'){
+    refreshPreviewOptions();
+  }
+  if(ev.type==='project.finished'){
+    setCaption('Orchestrator', ev.payload?.failed ? 'project finished with failures' : 'project shipped');
+    renderPhasebar(-1, PHASES.length-1);
+  }
+  if(ev.type==='task.failed'){
+    const a = byId(ev.agent);
+    setCaption(a?.label || ev.agent, `task failed · ${ev.payload?.reason || 'see log'}`);
+  }
+  if(ev.type==='answers.received'){
+    const a = byId(ev.agent);
+    setCaption(a?.label || ev.agent, 'got your answer — re-thinking…');
+  }
+  if(ev.type==='file.written'){
+    const a = byId(ev.agent);
+    const paths = (ev.payload?.paths || []).join(', ');
+    setCaption(a?.label || ev.agent, `committed ${paths || 'files'}`);
+  }
+  if(ev.type==='app.launched'){
+    setCaption('DevOps', `shipped — preview is live on port ${ev.payload?.port}`);
+  }
+}
+
+// ---------- telemetry ----------
+function renderTelemetry(p){
+  el('cpuTotal').textContent = (p.cpu_percent_total ?? 0).toFixed(0) + '%';
+  const cores = p.cpu_percent_per_core||[];
+  const box = el('cores');
+  if(box.children.length !== cores.length){
+    box.innerHTML=''; for(let i=0;i<cores.length;i++){ const b=document.createElement('div'); b.className='bar'; b.style.height='2%'; box.appendChild(b); }
+  }
+  cores.forEach((v,i)=>{ box.children[i].style.height=Math.max(2,v)+'%'; box.children[i].style.opacity=.35 + v/100*.65 });
+  const used=p.ram_used_gb||0, total=p.ram_total_gb||1;
+  el('ramBar').style.width = (used/total*100) + '%';
+  el('ramPct').textContent = (used/total*100).toFixed(0)+'%';
+  el('ramLabel').textContent = `${used.toFixed(1)} / ${total.toFixed(1)} GB`;
+  const ol = p.ollama || {};
+  if(ol.reachable){
+    el('olMini').textContent = `${(ol.loaded_models||[]).length} loaded`;
+  }
+}
+
+const logEl = document.getElementById('log');
+function appendLog(ev){
+  const row = document.createElement('div'); row.className='row';
+  const ts = new Date(ev.ts).toLocaleTimeString();
+  const typeCls = ev.type.includes('fail')?'err' : ev.type.includes('question')?'warn'
+    : ev.type.includes('finish')?'ok' : ev.type.includes('start')||ev.type.includes('state')?'live' : '';
+  row.innerHTML = `<div class="ts">${ts}</div><div class="ag">${ev.agent}</div><div class="tp ${typeCls}">${ev.type}</div>`;
+  logEl.prepend(row);
+  while(logEl.children.length>50) logEl.lastChild.remove();
+}
+
+async function loadHardware(){
+  try{
+    const hw = await (await fetch('/api/hardware')).json();
+    el('tierChip').innerHTML = `<span class="dot live"></span>${hw.tier} · ${hw.recommended_main_coder}`;
+    el('systemMini').textContent = `${hw.cpu.physical_cores}c / ${hw.cpu.logical_threads}t`;
+    el('sysKv').innerHTML = `
+      <div class="k">CPU</div><div class="v">${hw.cpu.model}</div>
+      <div class="k">RAM</div><div class="v">${hw.ram_total_gb.toFixed(1)} GB</div>
+      <div class="k">GPU</div><div class="v">${hw.gpus?.length?hw.gpus.map(g=>g.name).join(', '):'CPU-only'}</div>
+      <div class="k">Main</div><div class="v">${hw.recommended_main_coder}</div>
+      <div class="k">Helper</div><div class="v">${hw.recommended_helper}</div>
+      <div class="k">Slots</div><div class="v">${hw.recommended_parallel_slots}</div>
+    `;
+  } catch(e){ el('tierChip').innerHTML='<span class="dot err"></span>probe failed'; }
+}
+async function loadModels(){
+  try{
+    const m = await (await fetch('/api/models')).json();
+    if(!m.reachable){ el('ollamaChip').innerHTML='<span class="dot err"></span>Ollama down';
+      el('olModels').innerHTML='<div style="color:var(--rose);font-size:11.5px">unreachable</div>'; return; }
+    el('ollamaChip').innerHTML='<span class="dot live"></span>Ollama';
+    el('olModels').innerHTML = m.installed.map(i =>
+      `<div class="olModel"><span>${i.name}</span><span style="color:var(--dim)">${i.parameter_size||''} ${i.quantization||''}</span></div>`).join('')
+      || '<div style="color:var(--dim);font-size:11.5px">no models yet</div>';
+    el('olMini').textContent = `${m.installed.length} installed`;
+  }catch{}
+}
+const STATUS_STYLE = {
+  new:          ['rgba(255,255,255,.08)', '#cbd5e1'],
+  running:      ['rgba(99,102,241,.22)',  '#c7d2fe'],
+  waiting_user: ['rgba(245,158,11,.22)',  '#fde68a'],
+  done:         ['rgba(16,185,129,.2)',   '#6ee7b7'],
+  failed:       ['rgba(244,63,94,.22)',   '#fecdd3'],
+  stopped:      ['rgba(100,116,139,.2)',  '#cbd5e1'],
+};
+function statusPill(s){
+  const [bg, fg] = STATUS_STYLE[s] || STATUS_STYLE.new;
+  return `<span class="s" style="background:${bg};color:${fg}">${s}</span>`;
+}
+
+function showCommitsPanel(pid, commits){
+  const existing = document.querySelector('.modal-back');
+  if (existing) existing.remove();
+  const name = projectNames[pid] || pid.slice(0,10);
+  const body = !commits.length
+    ? `<div style="color:var(--dim);padding:20px;text-align:center">No commits yet.</div>`
+    : commits.map(c => `
+        <div class="commit">
+          <div><span class="sha">${(c.sha||'').slice(0,8)}</span>
+               <span class="who">${escapeHtml(c.author||'?')}${c.date?' · '+escapeHtml(c.date):''}</span></div>
+          <div class="sub">${escapeHtml(c.subject || c.message || '')}</div>
+        </div>`).join('');
+  const back = document.createElement('div');
+  back.className = 'modal-back';
+  back.innerHTML = `<div class="modal-card">
+    <div class="modal-head"><h3>Commits · ${escapeHtml(name)}</h3>
+      <button class="modal-close" aria-label="close">×</button></div>
+    <div class="modal-body">${body}</div></div>`;
+  document.body.appendChild(back);
+  const close = () => back.remove();
+  back.querySelector('.modal-close').onclick = close;
+  back.onclick = (e) => { if (e.target === back) close(); };
+  document.addEventListener('keydown', function esc(e){
+    if (e.key === 'Escape'){ close(); document.removeEventListener('keydown', esc); }
+  });
+}
+
+async function loadProjects(){
+  try{
+    const ps = await (await fetch('/api/projects')).json();
+    ps.forEach(p => { projectNames[p.id] = p.name; });
+    el('projCount').textContent = `${ps.length} app${ps.length===1?'':'s'}`;
+    const box = el('projList');
+    if(!ps.length){ box.innerHTML='<div style="color:var(--dim);font-size:12px;padding:8px">No apps yet. Try: <em>Habit tracker for mornings</em>.</div>'; return; }
+    const rows = ps.map(p => `
+      <div class="proj" data-pid="${p.id}">
+        <div style="min-width:0;flex:1">
+          <div class="n">${escapeHtml(p.name)} ${statusPill(p.status || 'new')}</div>
+          <div class="m">${escapeHtml(p.description || p.slug)} · ${p.id.slice(0,14)}…</div>
+        </div>
+        <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap">
+          <button class="s pj-start"  title="Start"      style="background:rgba(99,102,241,.25);color:#c7d2fe;border:0;cursor:pointer;font:inherit">▸</button>
+          <button class="s pj-focus"  title="Focus"      style="background:rgba(99,102,241,.15);color:#c7d2fe;border:0;cursor:pointer;font:inherit">◉</button>
+          <button class="s pj-stop"   title="Stop"       style="background:rgba(100,116,139,.22);color:#cbd5e1;border:0;cursor:pointer;font:inherit">■</button>
+          <button class="s pj-rerun"  title="Re-run"     style="background:rgba(16,185,129,.18);color:#6ee7b7;border:0;cursor:pointer;font:inherit">↻</button>
+          <button class="s pj-edit"   title="Edit"       style="background:rgba(99,102,241,.12);color:#c7d2fe;border:0;cursor:pointer;font:inherit">✎</button>
+          <button class="s pj-commits" title="Commits"   style="background:rgba(99,102,241,.1);color:#c7d2fe;border:0;cursor:pointer;font:inherit">◧</button>
+          <button class="s pj-del"    title="Delete"     style="background:rgba(244,63,94,.18);color:#fecdd3;border:0;cursor:pointer;font:inherit">✕</button>
+        </div>
+      </div>`).join('');
+    box.innerHTML = rows;
+    box.querySelectorAll('.proj').forEach(row => {
+      const pid = row.dataset.pid;
+      row.querySelector('.pj-start').onclick = async () => {
+        await fetch(`/api/projects/${pid}/start`, {method:'POST'});
+        setFocusProject(pid); setTimeout(loadProjects, 800);
+        setTimeout(() => checkPendingQuestions(pid), 3000);
+      };
+      row.querySelector('.pj-focus').onclick = () => setFocusProject(pid);
+      row.querySelector('.pj-stop').onclick = async () => {
+        await fetch(`/api/projects/${pid}/stop`, {method:'POST'});
+        loadProjects();
+      };
+      row.querySelector('.pj-rerun').onclick = async () => {
+        const phase = prompt('Re-run from which phase? (requirements | design | development | review | testing | deployment)\nLeave blank to re-run from scratch.', '') || null;
+        await fetch(`/api/projects/${pid}/rerun`, {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({from_phase: phase || null}),
+        });
+        setFocusProject(pid); setTimeout(loadProjects, 800);
+      };
+      row.querySelector('.pj-edit').onclick = async () => {
+        const p = ps.find(x => x.id === pid);
+        const name = prompt('Name', p.name);
+        if (name == null) return;
+        const desc = prompt('Description', p.description || '');
+        if (desc == null) return;
+        await fetch(`/api/projects/${pid}`, {
+          method:'PATCH', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({name, description: desc}),
+        });
+        loadProjects();
+      };
+      row.querySelector('.pj-commits').onclick = async () => {
+        const commits = await (await fetch(`/api/projects/${pid}/commits`)).json();
+        showCommitsPanel(pid, commits);
+      };
+      row.querySelector('.pj-del').onclick = async () => {
+        if (!confirm('Delete this project? The workspace will be moved to _trash/.')) return;
+        await fetch(`/api/projects/${pid}`, {method: 'DELETE'});
+        loadProjects();
+      };
+    });
+    for (const p of ps) checkPendingQuestions(p.id);
+  }catch{}
+}
+
+document.getElementById('newForm').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const n = el('newName').value.trim(); if(!n) return;
+  const d = (el('newDesc') && el('newDesc').value.trim()) || '';
+  el('newName').value=''; if (el('newDesc')) el('newDesc').value='';
+  const r = await fetch('/api/projects',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n, description:d})});
+  try { const p = await r.json(); if (p && p.id) setFocusProject(p.id); } catch {}
+  loadProjects();
+});
+
+// ---------- Q&A side panel + in-scene speech bubbles ----------
+const qaPanel  = document.getElementById('qaPanel');
+const qaList   = document.getElementById('qaList');
+const qaTitle  = document.getElementById('qaTitle');
+const qaSub    = document.getElementById('qaSub');
+const qaAv     = document.getElementById('qaAv');
+const qaNotes  = document.getElementById('qaNotes');
+const qaSubmit = document.getElementById('qaSubmit');
+const qaEmpty  = document.getElementById('qaEmpty');
+const qaActions= document.getElementById('qaActions');
+const bubblesEl= document.getElementById('bubbles');
+
+// Each pending question also produces a speech bubble floating above the
+// speaking agent's head in the 3D scene.
+const bubbles = {}; // qid -> {el, agent}
+
+function escapeHtml(s){
+  return (s||'').replace(/[&<>"']/g, c =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function qaCount(){ return qaList.querySelectorAll('.qa-q').length; }
+function refreshQAChrome(){
+  const n = qaCount();
+  qaEmpty.style.display  = n ? 'none' : 'block';
+  qaActions.style.display = n ? 'flex' : 'none';
+  qaPanel.classList.toggle('active', n > 0);
+  if (!n){
+    qaTitle.textContent = 'Agent conversation';
+    qaSub.textContent = '— no one is asking yet';
+    qaAv.style.background = '#2a3250'; qaAv.classList.remove('live');
+    qaAv.textContent = '·';
+    qaNotes.style.display = 'none';
+  }
+}
+
+function showQuestions(ev){
+  const a = byId(ev.agent);
+  const color = a ? a.hex : '#6366f1';
+  qaAv.style.background = color;
+  qaAv.style.color = '#fff';
+  qaAv.classList.add('live');
+  qaAv.textContent = (a?.label || ev.agent || '?').slice(0,1);
+  qaTitle.textContent = `${a?.label || ev.agent} is asking`;
+  qaSub.textContent = `round ${(ev.payload?.round ?? 0)+1}${ev.phase ? ' · '+ev.phase : ''}`;
+  if (ev.payload?.notes){
+    qaNotes.style.display = 'block';
+    qaNotes.textContent = ev.payload.notes;
+  } else {
+    qaNotes.style.display = 'none';
+  }
+  (ev.payload?.questions || []).forEach(q => {
+    if (document.getElementById('qa-'+q.id)) return;
+    const row = document.createElement('div');
+    row.className = 'qa-q'; row.id = 'qa-'+q.id;
+    row.dataset.qid = q.id; row.dataset.agent = ev.agent;
+    row.innerHTML = `<div class="q"><b>Q.</b>${escapeHtml(q.text)}</div>
+      <textarea placeholder="Type your answer…"></textarea>`;
+    qaList.appendChild(row);
+    try { row.querySelector('textarea').focus({preventScroll: true}); } catch { /* older browsers ignore options */ }
+    // in-scene bubble
+    if (a){
+      const b = document.createElement('div');
+      b.className = 'bubble';
+      b.innerHTML = `<b>${a.label} asks</b>${escapeHtml(q.text)}`;
+      bubblesEl.appendChild(b);
+      bubbles[q.id] = { el: b, agent: a };
+      // tell the avatar to look up at the camera and raise its hand
+      a.needsAnswer = true;
+      a.lookAt = CAMERA_LOOK_TARGET;
+    }
+  });
+  refreshQAChrome();
+}
+
+function removeQuestion(qid){
+  const row = document.getElementById('qa-'+qid);
+  if (row) row.remove();
+  const b = bubbles[qid];
+  if (b){
+    b.el.remove();
+    delete bubbles[qid];
+    // if that agent has no more open questions, let it stop looking at us
+    const stillAsking = Object.values(bubbles).some(x => x.agent === b.agent);
+    if (!stillAsking){
+      b.agent.needsAnswer = false;
+      b.agent.lookAt = null;
+    }
+  }
+  refreshQAChrome();
+}
+
+qaSubmit.addEventListener('click', async () => {
+  if (!currentProjectId) { alert('No active project yet.'); return; }
+  const rows = [...qaList.querySelectorAll('.qa-q')];
+  const payload = rows.map(r => ({
+    qid: r.dataset.qid,
+    answer: r.querySelector('textarea').value.trim(),
+  })).filter(p => p.answer);
+  if (!payload.length) return;
+  qaSubmit.disabled = true; qaSubmit.textContent = 'sending…';
+  try {
+    for (const p of payload){
+      await fetch(`/api/projects/${currentProjectId}/answer`, {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({question_id: p.qid, answer: p.answer}),
+      });
+      removeQuestion(p.qid);
+    }
+  } finally {
+    qaSubmit.disabled = false; qaSubmit.textContent = 'Send answers';
+  }
+});
+
+async function checkPendingQuestions(pid){
+  if (!pid) return;
+  try {
+    const qs = await (await fetch(`/api/projects/${pid}/questions?pending_only=true`)).json();
+    if (!qs.length) return;
+    const byAgent = {};
+    qs.forEach(q => { (byAgent[q.agent] = byAgent[q.agent] || []).push(q); });
+    for (const [agent, list] of Object.entries(byAgent)){
+      currentProjectId = pid;
+      showQuestions({
+        agent, phase: '',
+        payload: { round: 0, questions: list.map(q => ({id:q.id, text:q.text})) },
+      });
+    }
+  } catch {}
+}
+
+// The avatar's lookAt accepts a point in world coords. We feed it the camera's
+// position every frame so the character tracks the viewer realistically.
+const CAMERA_LOOK_TARGET = { x: 0, z: 0 };
+function updateCameraLookTarget(){
+  // Use the camera's projection into the XZ plane — character will rotate its
+  // head/body toward this point.
+  CAMERA_LOOK_TARGET.x = camera.position.x;
+  CAMERA_LOOK_TARGET.z = camera.position.z;
+}
+
+// Reposition bubbles each frame so they stay above the right head.
+function updateBubbles(){
+  const r = canvas.getBoundingClientRect();
+  for (const qid in bubbles){
+    const { el, agent } = bubbles[qid];
+    const anchor = new THREE.Vector3(agent.x, 2.35 + agent.body.position.y, agent.z);
+    const p = anchor.project(camera);
+    if (p.z >= 1){ el.style.display = 'none'; continue; }
+    el.style.display = 'block';
+    el.style.left = ((p.x * 0.5 + 0.5) * r.width) + 'px';
+    el.style.top  = ((-p.y * 0.5 + 0.5) * r.height) + 'px';
+  }
+}
+
+refreshQAChrome();
+
+// ---------- live app preview ----------
+const previewFrame   = document.getElementById('previewFrame');
+const previewEmpty   = document.getElementById('previewEmpty');
+const previewLoader  = document.getElementById('previewLoader');
+const previewLoaderText = document.getElementById('previewLoaderText');
+const previewStatus  = document.getElementById('previewStatus');
+const previewSelect  = document.getElementById('previewSelect');
+const previewReload  = document.getElementById('previewReload');
+const previewOpen    = document.getElementById('previewOpen');
+const previewUrl     = document.getElementById('previewUrl');
+let currentPreviewPid = null;
+let previewRetryTimer = null;
+
+function setPreviewStatus(text, color){
+  previewStatus.textContent = text;
+  previewStatus.style.color = color || 'var(--dim)';
+}
+function clearPreview(){
+  if (previewRetryTimer){ clearTimeout(previewRetryTimer); previewRetryTimer = null; }
+  currentPreviewPid = null;
+  previewFrame.style.display = 'none'; previewFrame.src = 'about:blank';
+  previewEmpty.style.display = 'flex'; previewLoader.style.display = 'none';
+  previewUrl.textContent = '';
+  previewReload.disabled = true; previewOpen.disabled = true;
+  setPreviewStatus('— nothing running');
+}
+
+// Try fetching /api/projects/{pid}/runtime; when running, load iframe. If the
+// generated app's HTTP server isn't accepting connections yet, retry until it
+// does (up to ~20 attempts, exponential backoff).
+async function showPreview(pid, name, opts = {}){
+  if (!pid){ clearPreview(); return; }
+  currentPreviewPid = pid;
+  previewEmpty.style.display = 'none';
+  previewLoader.style.display = 'flex';
+  previewLoaderText.textContent = opts.initial ? 'starting app…' : 'reloading…';
+  setPreviewStatus(`starting · ${name || pid.slice(0,10)}`, '#fcd34d');
+  previewReload.disabled = true; previewOpen.disabled = true;
+
+  let attempt = 0, maxAttempts = 20;
+  async function tryLoad(){
+    if (currentPreviewPid !== pid) return;         // user switched away
+    attempt++;
+    let runtime;
+    try { runtime = await (await fetch(`/api/projects/${pid}/runtime`)).json(); } catch { runtime = null; }
+    if (runtime && runtime.running && runtime.url){
+      // Load from the app's OWN port (different origin) so the sandboxed
+      // frame cannot reach the studio's /api/* at all.
+      const appOrigin = runtime.url.replace(/\/$/, '');
+      let appOK = false;
+      try {
+        // Can't fetch cross-origin 200 check (opaque), so probe the proxy
+        // on our own origin as a liveness signal.
+        const r = await fetch(`/apps/${pid}/?probe=${Date.now()}`, {method:'GET'});
+        appOK = r.ok;
+      } catch {}
+      if (appOK){
+        previewFrame.src = `${appOrigin}/?t=${Date.now()}`;
+        previewFrame.style.display = 'block';
+        previewFrame.onload = () => { previewLoader.style.display = 'none'; };
+        setPreviewStatus(`● live · ${name || pid.slice(0,10)}`, '#6ee7b7');
+        previewUrl.textContent = `${appOrigin}/  (isolated origin)`;
+        previewReload.disabled = false; previewOpen.disabled = false;
+        return;
+      }
+    }
+    if (attempt >= maxAttempts){
+      previewLoader.style.display = 'none';
+      previewEmpty.innerHTML = '<b>App not reachable</b>Backend says it is running but the proxy returned no response. Try Reload.';
+      previewEmpty.style.display = 'flex';
+      setPreviewStatus('unreachable', '#fecdd3');
+      previewReload.disabled = false;
+      return;
+    }
+    previewLoaderText.textContent = `waiting for app · attempt ${attempt}/${maxAttempts}`;
+    previewRetryTimer = setTimeout(tryLoad, Math.min(4000, 400 * attempt));
+  }
+  tryLoad();
+}
+
+// cache of each project's reachability so the dropdown can show status + offer relaunch
+const projectRuntime = {}; // pid -> {running, can_relaunch, port}
+
+async function refreshPreviewOptions(){
+  try {
+    const ps = await (await fetch('/api/projects')).json();
+    await Promise.all(ps.map(async p => {
+      try {
+        const r = await (await fetch(`/api/projects/${p.id}/runtime`)).json();
+        projectRuntime[p.id] = r;
+      } catch { projectRuntime[p.id] = {running:false, can_relaunch:false}; }
+    }));
+    const have = ps.filter(p => {
+      const r = projectRuntime[p.id] || {};
+      return r.running || r.can_relaunch;
+    });
+    const current = previewSelect.value;
+    previewSelect.innerHTML = '<option value="">— pick an app —</option>'
+      + have.map(p => {
+          const r = projectRuntime[p.id] || {};
+          const tag = r.running ? '● ' : '◌ ';
+          return `<option value="${p.id}">${tag}${escapeHtml(p.name)}</option>`;
+        }).join('');
+    if (have.length && !currentPreviewPid){
+      // pick the first RUNNING app, else the first one that can be relaunched
+      const pick = have.find(p => projectRuntime[p.id]?.running) || have[0];
+      previewSelect.value = pick.id;
+      showPreview(pick.id, pick.name, {initial:true});
+    } else if (current && have.find(p => p.id === current)){
+      previewSelect.value = current;
+      // if the current app died, offer relaunch in-situ
+      if (currentPreviewPid === current && !projectRuntime[current]?.running){
+        showRelaunchPrompt(current);
+      }
+    } else if (!have.length && !currentPreviewPid){
+      clearPreview();
+    } else if (currentPreviewPid && !have.find(p => p.id === currentPreviewPid)){
+      clearPreview();
+    }
+  } catch{}
+}
+
+function showRelaunchPrompt(pid){
+  if (previewRetryTimer){ clearTimeout(previewRetryTimer); previewRetryTimer = null; }
+  previewLoader.style.display = 'none';
+  previewFrame.style.display = 'none';
+  previewEmpty.innerHTML = `<b>App isn't running right now</b>
+    The generated files are on disk, but the process that serves them isn't.
+    <button class="preview-btn" id="previewRelaunch" style="margin-top:8px">▶ relaunch app</button>`;
+  previewEmpty.style.display = 'flex';
+  setPreviewStatus('stopped', '#fcd34d');
+  previewUrl.textContent = '';
+  previewReload.disabled = false; previewOpen.disabled = true;
+  const btn = document.getElementById('previewRelaunch');
+  if (btn) btn.onclick = async () => {
+    btn.disabled = true; btn.textContent = 'starting…';
+    try {
+      const r = await (await fetch(`/api/projects/${pid}/relaunch`, {method:'POST'})).json();
+      if (r.ok){
+        const name = projectNames[pid] || (await (await fetch('/api/projects/'+pid)).json()).name;
+        showPreview(pid, name, {initial:true});
+        refreshPreviewOptions();
+      } else {
+        btn.textContent = 'failed — retry';
+        btn.disabled = false;
+      }
+    } catch { btn.textContent = 'failed — retry'; btn.disabled = false; }
+  };
+}
+previewSelect.addEventListener('change', e => setFocusProject(e.target.value || null));
+
+// ---- unified project focus ------------------------------------------------
+// A single id drives: preview header + iframe, revisions chat, deliverables.
+// Every change is explicit — no more per-widget guessing.
+async function setFocusProject(pid){
+  focusProjectId = pid || null;
+  if (!pid){ clearPreview(); delivRenderFocused(); return; }
+  if (previewSelect.value !== pid){ previewSelect.value = pid; }
+  if (revPid && revPid.value !== pid){ revPid.value = pid; revCurrentPid = pid; revLoadThread(pid); }
+  // Backfill deliverables from this project's event history so switching
+  // projects never shows another one's cards.
+  delivByProject[pid] = {};
+  delivRenderFocused();
+  try {
+    const evs = await (await fetch(`/api/projects/${pid}/events?limit=500`)).json();
+    for (const ev of evs){
+      if (ev.type === 'task.result'){
+        // Replay through onTaskResult so the renderer is a single code path.
+        onTaskResult(ev);
+      }
+    }
+  } catch {}
+  // Preview behaviour follows the focused project.
+  let name = projectNames[pid];
+  try { if (!name){ const p = await (await fetch('/api/projects/'+pid)).json(); name = p.name; projectNames[pid] = name; } } catch {}
+  currentPreviewPid = pid;
+  const rt = projectRuntime[pid] || await (await fetch(`/api/projects/${pid}/runtime`)).json().catch(() => ({}));
+  projectRuntime[pid] = rt;
+  if (rt && !rt.running && rt.can_relaunch){
+    showRelaunchPrompt(pid);
+  } else if (rt && rt.running){
+    showPreview(pid, name, {initial:true});
+  } else {
+    previewEmpty.innerHTML = `<b>Building — no app yet</b>No files written for this project yet.`;
+    previewEmpty.style.display = 'flex';
+    previewFrame.style.display = 'none';
+    previewLoader.style.display = 'none';
+    setPreviewStatus('building…', '#c7d2fe');
+  }
+}
+previewReload.addEventListener('click', async () => {
+  if (!currentPreviewPid) return;
+  // Re-check runtime first — if the app died, show the relaunch button, don't
+  // spin forever retrying a dead port.
+  try {
+    const r = await (await fetch(`/api/projects/${currentPreviewPid}/runtime`)).json();
+    projectRuntime[currentPreviewPid] = r;
+    if (!r.running){ showRelaunchPrompt(currentPreviewPid); return; }
+  } catch {}
+  showPreview(currentPreviewPid, projectNames[currentPreviewPid]);
+});
+previewOpen.addEventListener('click', () => {
+  if (!currentPreviewPid) return;
+  window.open(`/apps/${currentPreviewPid}/`, '_blank');
+});
+setInterval(refreshPreviewOptions, 2000);
+
+// ---------- deliverables ----------
+// Deliverables are now stored PER PROJECT so switching focus doesn't mix
+// cards from different runs. The DOM only ever shows the focused project's
+// cards.
+const delivList  = document.getElementById('delivList');
+const delivEmpty = document.getElementById('delivEmpty');
+const delivCount = document.getElementById('delivCount');
+// pid -> role -> {html, ts}   (raw data so we can re-render on focus switch)
+const delivByProject = {};
+let focusProjectId = null;
+
+function delivRefreshChrome(){
+  const n = delivList.children.length;
+  delivEmpty.style.display = n ? 'none' : 'block';
+  delivList.style.display  = n ? 'grid' : 'none';
+  delivCount.textContent = n ? `${n} deliverable${n===1?'':'s'}` : '— nothing produced yet';
+}
+function delivReset(){   // reset *the focused project's* cards only
+  delivList.innerHTML = '';
+  if (focusProjectId) delivByProject[focusProjectId] = {};
+  delivRefreshChrome();
+}
+function delivRenderFocused(){
+  delivList.innerHTML = '';
+  if (!focusProjectId){ delivRefreshChrome(); return; }
+  const byRole = delivByProject[focusProjectId] || {};
+  // deterministic order: by last-updated timestamp ascending
+  const entries = Object.entries(byRole).sort((a,b) => (a[1].ts||0) - (b[1].ts||0));
+  for (const [, rec] of entries){
+    const d = document.createElement('div');
+    d.className = 'deliv-card';
+    d.innerHTML = rec.html;
+    delivList.appendChild(d);
+  }
+  delivRefreshChrome();
+}
+
+function renderResultBody(role, result){
+  if (!result || typeof result !== 'object' || !Object.keys(result).length){
+    return '<span style="color:var(--dim)">(no structured output)</span>';
+  }
+  const esc = escapeHtml;
+  const li  = arr => `<ul>${arr.map(x => `<li>${x}</li>`).join('')}</ul>`;
+  const out = [];
+  // Known shapes per role
+  if (role === 'requirements_analyst'){
+    if (result.product_goal) out.push(`<span class="k">Goal</span>${esc(result.product_goal)}`);
+    if (Array.isArray(result.users) && result.users.length){
+      out.push(`<span class="k">Users</span>${li(result.users.map(u => `<b>${esc(u.name||'?')}</b> — ${esc(u.needs||'')}`))}`);
+    }
+    if (Array.isArray(result.stories) && result.stories.length){
+      out.push(`<span class="k">Stories (${result.stories.length})</span>${li(result.stories.slice(0,5).map(s => `<code>${esc(s.id||'US')}</code> As ${esc(s.as_a||'?')} I want ${esc(s.i_want||'')}`))}`);
+    }
+    if (Array.isArray(result.out_of_scope) && result.out_of_scope.length){
+      out.push(`<span class="k">Out of scope</span>${li(result.out_of_scope.map(esc))}`);
+    }
+  } else if (role === 'systems_analyst'){
+    if (Array.isArray(result.assessments) && result.assessments.length){
+      out.push(`<span class="k">Assessments (${result.assessments.length})</span>${li(result.assessments.slice(0,6).map(a => `<code>${esc(a.story_id||'?')}</code> · ${esc(a.complexity||'?')}/${esc(a.risk||'?')} · <b>${esc(a.priority||'?')}</b>`))}`);
+    }
+    if (Array.isArray(result.edge_cases) && result.edge_cases.length){
+      out.push(`<span class="k">Edge cases</span>${li(result.edge_cases.slice(0,5).map(esc))}`);
+    }
+    if (result.scope_recommendation) out.push(`<span class="k">Scope</span>${esc(result.scope_recommendation)}`);
+  } else if (role === 'architect'){
+    if (Array.isArray(result.stack) && result.stack.length){
+      out.push(`<span class="k">Stack</span>${li(result.stack.map(s => `<b>${esc(s.layer||'?')}</b>: <code>${esc(s.choice||'?')}</code> — ${esc(s.reason||'')}`))}`);
+    }
+    if (Array.isArray(result.files) && result.files.length){
+      out.push(`<span class="k">Files</span>${li(result.files.slice(0,6).map(f => `<code>${esc(f.path||'')}</code> — ${esc(f.purpose||'')}`))}`);
+    }
+    if (Array.isArray(result.data_model) && result.data_model.length){
+      out.push(`<span class="k">Data</span>${li(result.data_model.map(d => `<b>${esc(d.entity||'')}</b>: ${(d.fields||[]).map(f => esc(f.name||'')).join(', ')}`))}`);
+    }
+  } else if (role === 'frontend_dev' || role === 'backend_dev' || role === 'db_dev'){
+    if (Array.isArray(result.patches) && result.patches.length){
+      out.push(`<span class="k">Patches</span>${li(result.patches.map(p => `<code>${esc(p.path||'')}</code>${p.purpose ? ' — ' + esc(p.purpose) : ''}`))}`);
+    }
+    if (result.commit_sha) out.push(`<span class="k">Commit</span><code>${esc(String(result.commit_sha).slice(0,10))}</code>${result.template_used ? ' · template: <code>'+esc(result.template_used)+'</code>' : ''}`);
+    if (result.commit_message) out.push(`<span class="k">Message</span>${esc(result.commit_message)}`);
+  } else if (role === 'reviewer'){
+    const v = String(result.verdict || '').toLowerCase();
+    const badge = v === 'approve' ? '<span class="deliv-badge">APPROVE</span>'
+               : v.includes('change') ? '<span class="deliv-badge warn">REQUEST CHANGES</span>'
+               : '';
+    out.push(`<span class="k">Verdict</span>${esc(result.verdict || '?')}${badge}`);
+    if (Array.isArray(result.findings) && result.findings.length){
+      out.push(`<span class="k">Findings (${result.findings.length})</span>${li(result.findings.slice(0,5).map(f => `<b>${esc(f.severity||'?')}</b>: ${esc(f.summary||'')}`))}`);
+    }
+  } else if (role === 'qa'){
+    const run = result.run || {};
+    const totalCases = (result.tests_added||[]).reduce((n,t) => n + (t.cases||0), 0);
+    const passed = run.passed || 0, failed = run.failed || 0;
+    const badge = failed ? `<span class="deliv-badge err">${failed} FAILED</span>` : `<span class="deliv-badge">${passed} PASSED</span>`;
+    out.push(`<span class="k">Verdict</span>${esc(result.verdict || '?')}${badge}`);
+    if (totalCases) out.push(`<span class="k">Cases</span>${totalCases} total`);
+    if (Array.isArray(run.failures) && run.failures.length){
+      out.push(`<span class="k">Failures</span>${li(run.failures.slice(0,5).map(esc))}`);
+    }
+  } else if (role === 'devops'){
+    if (result.url) out.push(`<span class="k">URL</span><a href="${esc(result.url)}" target="_blank">${esc(result.url)}</a>`);
+    if (result.embed_url) out.push(`<span class="k">In-app</span><a href="${esc(result.embed_url)}" target="_blank">${esc(result.embed_url)}</a>`);
+    if (result.port) out.push(`<span class="k">Port</span><code>${esc(String(result.port))}</code> · pid <code>${esc(String(result.pid||'?'))}</code>`);
+    if (result.verdict) out.push(`<span class="k">Status</span>${esc(result.verdict)}${result.verdict==='ready' ? ' <span class="deliv-badge">LIVE</span>' : ''}`);
+  } else {
+    // generic fallback
+    for (const k of Object.keys(result).slice(0,6)){
+      const v = result[k];
+      const s = typeof v === 'string' ? v : JSON.stringify(v).slice(0,140);
+      out.push(`<span class="k">${esc(k)}</span>${esc(s)}`);
+    }
+  }
+  return out.join('');
+}
+
+// ---------- revisions chat ----------
+const revPid    = document.getElementById('revPid');
+const revThread = document.getElementById('revThread');
+const revText   = document.getElementById('revText');
+const revSend   = document.getElementById('revSend');
+const revStatus = document.getElementById('revStatus');
+let revCurrentPid = null;
+
+function revAppendMsg(role, text){
+  const div = document.createElement('div');
+  div.className = 'rev-msg ' + (role === 'user' ? 'user' : 'agent');
+  div.innerHTML = `<div class="role">${escapeHtml(role)}</div>${escapeHtml(text)}`;
+  revThread.appendChild(div);
+  revThread.scrollTop = revThread.scrollHeight;
+}
+async function revLoadThread(pid){
+  revThread.innerHTML = '';
+  if (!pid){ revStatus.textContent = '— pick a project'; revSend.disabled = true; return; }
+  revStatus.textContent = '— loading…';
+  try {
+    const msgs = await (await fetch(`/api/projects/${pid}/revisions`)).json();
+    msgs.forEach(m => revAppendMsg(m.role, m.message));
+    revStatus.textContent = msgs.length ? `${msgs.length} message${msgs.length===1?'':'s'}` : '— no revisions yet';
+  } catch { revStatus.textContent = '— load failed'; }
+  revSend.disabled = !pid;
+}
+async function revRefreshPids(){
+  try {
+    const ps = await (await fetch('/api/projects')).json();
+    const have = ps.filter(p => projectRuntime[p.id]?.running || projectRuntime[p.id]?.can_relaunch || true); // show all projects
+    const current = revPid.value;
+    revPid.innerHTML = '<option value="">— pick a project —</option>'
+      + have.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
+    if (current && have.find(p => p.id === current)) revPid.value = current;
+    else if (!current && have.length){
+      revPid.value = have[0].id;
+      revCurrentPid = have[0].id;
+      revLoadThread(have[0].id);
+    }
+  } catch {}
+}
+revPid.addEventListener('change', e => setFocusProject(e.target.value || null));
+revText.addEventListener('input', () => {
+  revSend.disabled = !revCurrentPid || !revText.value.trim();
+});
+revSend.addEventListener('click', async () => {
+  if (!revCurrentPid) return;
+  const msg = revText.value.trim();
+  if (!msg) return;
+  revSend.disabled = true; revSend.textContent = 'dispatching…';
+  revAppendMsg('user', msg);
+  revText.value = '';
+  try {
+    const r = await fetch(`/api/projects/${revCurrentPid}/revise`, {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({message: msg, restart_from: 'dev'}),
+    });
+    if (!r.ok){
+      const err = await r.json().catch(() => ({}));
+      revAppendMsg('system', `✗ ${err.detail || r.status} — a run may already be active for this project.`);
+    } else {
+      const j = await r.json();
+      revAppendMsg('system', `✓ revision #${j.revision} dispatched — watch the office for the maintenance agent`);
+    }
+  } catch (e) {
+    revAppendMsg('system', `✗ network error: ${e.message}`);
+  } finally {
+    revSend.textContent = 'Send';
+    revSend.disabled = !revCurrentPid || !revText.value.trim();
+  }
+});
+// Called when a revision.requested or task.result lands — keep the thread fresh.
+function onRevisionEvent(ev){
+  if (!revCurrentPid || ev.project_id !== revCurrentPid) return;
+  if (ev.type === 'revision.requested'){
+    // We already appended the user message locally on send; another client
+    // (or a page refresh) may land it here. Dedupe by just reloading.
+    revLoadThread(revCurrentPid);
+  }
+  if (ev.type === 'task.result' && ev.agent === 'maintenance'){
+    const r = ev.payload?.result || {};
+    const summary = r.summary || r.classification || 'classified the revision';
+    const plan = Array.isArray(r.plan) ? r.plan.slice(0, 5).join(' · ') : '';
+    revAppendMsg('maintenance', `${summary}${plan ? '\n→ ' + plan : ''}`);
+  }
+  if (ev.type === 'project.finished' && !ev.payload?.failed
+      && ev.payload?.revision){
+    revAppendMsg('system', `✓ revision #${ev.payload.revision} shipped. Preview will refresh.`);
+  }
+}
+setInterval(revRefreshPids, 3000);
+revRefreshPids();
+
+// Tiny safe-ish Markdown renderer (no dependency). Supports headings,
+// paragraphs, bold/italic/code, links, lists, fenced code, tables, blockquote.
+function renderMarkdown(md){
+  if (!md) return '';
+  // Escape first, then re-introduce chosen tags.
+  const esc = s => s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  let s = esc(md);
+  // Fenced code
+  s = s.replace(/```([a-z]*)\n([\s\S]*?)```/g, (_, lang, body) =>
+    `<pre><code class="lang-${lang}">${body}</code></pre>`);
+  // Tables (simple pipe tables)
+  s = s.replace(/^(\|.+\|\n\|[-:| ]+\|\n(?:\|.*\|\n?)+)/gm, (block) => {
+    const lines = block.trim().split('\n');
+    const head = lines[0].slice(1,-1).split('|').map(x=>x.trim());
+    const rows = lines.slice(2).map(l => l.slice(1,-1).split('|').map(x=>x.trim()));
+    return `<table><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead>`
+      + `<tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  });
+  // Headings
+  s = s.replace(/^###### (.+)$/gm, '<h6>$1</h6>')
+       .replace(/^##### (.+)$/gm, '<h5>$1</h5>')
+       .replace(/^#### (.+)$/gm,  '<h4>$1</h4>')
+       .replace(/^### (.+)$/gm,   '<h3>$1</h3>')
+       .replace(/^## (.+)$/gm,    '<h2>$1</h2>')
+       .replace(/^# (.+)$/gm,     '<h1>$1</h1>');
+  // Lists
+  s = s.replace(/(?:^|\n)((?:- .+\n?)+)/g, (_, block) =>
+    '\n<ul>' + block.trim().split('\n').map(l => `<li>${l.slice(2)}</li>`).join('') + '</ul>');
+  // Blockquote
+  s = s.replace(/^> (.+)$/gm, '<blockquote>$1</blockquote>');
+  // Inline: bold, italic, code, links
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+       .replace(/(?<!\*)\*([^*]+)\*(?!\*)/g, '<em>$1</em>')
+       .replace(/`([^`]+)`/g, '<code>$1</code>')
+       .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  // Paragraphs: wrap stray lines not already in a block
+  s = s.split(/\n{2,}/).map(block => {
+    if (/^\s*<(h\d|ul|pre|table|blockquote|p)/.test(block)) return block;
+    return '<p>' + block.replace(/\n/g, '<br/>') + '</p>';
+  }).join('\n');
+  return s;
+}
+
+function onTaskResult(ev){
+  const role = ev.payload?.role || ev.agent;
+  const a = byId(role);
+  if (!a) return;
+  const pid = ev.project_id;
+  if (!pid) return;
+  const data = ev.payload || {};
+  const t = new Date(ev.ts).toLocaleTimeString();
+  const dur = data.duration_sec ? data.duration_sec.toFixed(1) + 's' : '';
+  const fb = (data.result?.fallback_paths || []).length
+    ? ` <span class="deliv-badge warn">FALLBACK USED</span>` : '';
+  const bodyHtml = data.document_md
+    ? renderMarkdown(data.document_md)
+    : renderResultBody(role, data.result);
+  const html = `
+    <div class="deliv-head">
+      <div class="av" style="background:${a.hex}">${a.label[0]}</div>
+      <div>
+        <div class="name">${a.label}${fb}</div>
+        <div class="phase">${escapeHtml(data.phase || '')} · ${t}</div>
+      </div>
+      <div class="dur">${dur}</div>
+    </div>
+    <div class="deliv-body">${bodyHtml}</div>
+  `;
+  const bucket = (delivByProject[pid] = delivByProject[pid] || {});
+  bucket[role] = { html, ts: Date.parse(ev.ts) || Date.now() };
+  if (pid === focusProjectId) delivRenderFocused();
+}
+
+// ---------- demo run until real events arrive ----------
+// Plays a scripted project through the same officeEvent() path the real
+// backend uses, so what you see in the demo is what a real run looks like.
+let demoToken = 0;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function runDemo(){
+  const tok = ++demoToken;
+  const live = () => tok === demoToken && !realActivity;
+  const E = (type, agent, payload) => { if (live()) officeEvent({ type, agent, payload: payload || {} }); };
+  const st = (agent, to) => E('agent.state_changed', agent, { to });
+  const say = (agent, cap) => {
+    if (!live()) return;
+    setCaption(byId(agent).label, cap);
+    const pi = phaseOf(agent); if (pi >= 0) renderPhasebar(pi, pi - 1);
+  };
+  const work = async (agent, secs, cap) => {
+    E('task.started', agent);
+    st(agent, 'thinking'); say(agent, cap);
+    await sleep(1500); st(agent, 'working');
+    await sleep(secs * 1000);
+  };
+  const finish = (agent, result) => {
+    if (result){
+      E('task.result', agent, {
+        role: agent, phase: phaseOf(agent) >= 0 ? PHASES[phaseOf(agent)].key : '',
+        result, duration_sec: 8 + Math.random()*10,
+      });
+    }
+    E('task.finished', agent);
+  };
+  while (live()){
+    E('project.created', 'orchestrator', { name: 'Demo · Todo with dark mode' });
+    E('project.started', 'orchestrator');
+    await sleep(1500);
+    // requirements phase — mid-way, agent pauses and asks the user
+    st('requirements_analyst', 'thinking'); say('requirements_analyst', 'gathering user stories…');
+    await sleep(3500);
+    st('requirements_analyst', 'working'); await sleep(3000);
+    if (!live()) return;
+    // Simulated "needs input" moment: agent looks up and asks the user.
+    st('requirements_analyst', 'waiting_user');
+    say('requirements_analyst', 'has a question for you');
+    showQuestions({
+      agent: 'requirements_analyst', phase: 'requirements',
+      payload: {
+        round: 0,
+        notes: 'Demo mode — type any answer; a real run will persist these.',
+        questions: [{ id: 'demo-'+Date.now(), text: 'Who is the primary user — personal use, a small team, or anonymous public?' }],
+      },
+    });
+    await sleep(6500);                       // let viewer see the ask pose + bubble
+    // auto-dismiss the demo question so the flow continues
+    Object.keys(bubbles).filter(k => k.startsWith('demo-')).forEach(removeQuestion);
+    E('answers.received', 'requirements_analyst', { round: 0, count: 1 });
+    await sleep(1000);
+    st('requirements_analyst', 'working');
+    await sleep(2500);
+    finish('requirements_analyst', {
+      product_goal: 'A dark-mode Todo app for personal use with localStorage persistence.',
+      users: [{ name: 'Solo user', needs: 'Quickly capture + check off tasks' }],
+      stories: [
+        { id:'US-001', as_a:'user', i_want:'to add a task', so_that:'I do not forget it', acceptance:['input shows', 'Enter adds'] },
+        { id:'US-002', as_a:'user', i_want:'to mark a task done', so_that:'I track progress', acceptance:['click toggles done'] },
+        { id:'US-003', as_a:'user', i_want:'my tasks saved on reload', so_that:'nothing is lost', acceptance:['refresh retains list'] },
+      ],
+      out_of_scope: ['sync', 'accounts', 'notifications'],
+    });
+    await work('systems_analyst', 12, 'scoring risks, triaging scope…');
+    finish('systems_analyst', {
+      assessments: [
+        { story_id:'US-001', complexity:'S', risk:'low', priority:'must' },
+        { story_id:'US-002', complexity:'S', risk:'low', priority:'must' },
+        { story_id:'US-003', complexity:'S', risk:'low', priority:'must' },
+      ],
+      edge_cases: ['empty input', 'very long task text', 'localStorage quota exceeded'],
+      scope_recommendation: 'Ship all three stories in phase 1; defer anything multi-user.',
+    });
+    // Demo of the agent-to-agent routing: architect needs a detail, asks the
+    // requirements analyst first (NOT the user), and gets an answer back.
+    st('architect', 'thinking');
+    await sleep(900);
+    E('interagent.asked', 'architect', {
+      from_agent: 'architect', to_agent: 'requirements_analyst',
+      question: 'Do we persist tasks in browser or on a server?',
+    });
+    await sleep(3200);
+    E('interagent.answered', 'requirements_analyst', {
+      from_agent: 'requirements_analyst', to_agent: 'architect',
+      question: 'Do we persist tasks in browser or on a server?',
+      answer: 'Browser only via localStorage — no server in scope.',
+    });
+    await sleep(3200);
+    await work('architect', 10, 'drafting file layout & data model…');
+    finish('architect', {
+      stack: [
+        { layer:'ui',      choice:'single-file HTML + vanilla JS', reason:'smallest footprint' },
+        { layer:'storage', choice:'localStorage',                  reason:'no backend required' },
+      ],
+      files: [{ path:'index.html', purpose:'SPA entry + logic' }, { path:'README.md', purpose:'usage notes' }],
+      data_model: [{ entity:'Task', fields:[{name:'id',type:'string'},{name:'text',type:'string'},{name:'done',type:'bool'}] }],
+      ui_wireframe: 'header · input · task list · footer',
+    });
+    // development: three devs in parallel, kickoff at the whiteboard first
+    st('frontend_dev', 'thinking'); st('backend_dev', 'thinking'); st('db_dev', 'thinking');
+    say('frontend_dev', 'kickoff, then UI, API and DB in parallel');
+    await sleep(26000);
+    st('frontend_dev', 'working'); st('backend_dev', 'working'); st('db_dev', 'working');
+    await sleep(9000);
+    E('file.written', 'db_dev', { paths: ['README.md'] });
+    finish('db_dev', { patches:[{path:'README.md', purpose:'usage notes'}], commit_message:'add README', commit_sha:'271f818abc', template_used:'todo' });
+    await sleep(4000);
+    E('file.written', 'frontend_dev', { paths: ['index.html'] });
+    finish('frontend_dev', { patches:[{path:'index.html', purpose:'SPA entry + logic'}], commit_message:'implement todo', commit_sha:'98a750def0', template_used:'todo' });
+    await sleep(4000);
+    E('file.written', 'backend_dev', { paths: [] });
+    finish('backend_dev', { patches:[], commit_message:'no backend files (static SPA)' });
+    await work('reviewer', 14, 'checking the diff…');
+    // review bounces the UI back once
+    st('reviewer', 'idle'); st('frontend_dev', 'thinking'); say('reviewer', 'requested changes on the UI');
+    await sleep(9000); st('frontend_dev', 'working'); await sleep(5000); finish('frontend_dev');
+    await work('reviewer', 12, 're-reviewing & approving…');
+    finish('reviewer', { verdict:'approve', findings:[{severity:'minor', summary:'tighten input focus style', fix:'add :focus ring'}] });
+    await work('qa', 14, 'smoke-testing the SPA…');
+    // QA finds a backend bug
+    st('qa', 'idle'); st('backend_dev', 'thinking'); say('qa', 'found a bug in the API');
+    await sleep(9000); st('backend_dev', 'working'); await sleep(5000); finish('backend_dev');
+    await work('qa', 6, 'regression pass…');
+    finish('qa', { tests_added:[{path:'manual.md', runner:'manual', cases:4}], run:{passed:4, failed:0, failures:[]}, verdict:'approve' });
+    await work('devops', 18, 'packaging & launching…');
+    E('app.launched', 'devops', { port: 51366, pid: 1234, ok: true, url: 'http://127.0.0.1:51366/' });
+    finish('devops', { port:51366, pid:1234, verdict:'ready', url:'http://127.0.0.1:51366/', embed_url:'/apps/demo/' });
+    await sleep(9000);
+    E('project.finished', 'orchestrator', { failed: false });
+    if (live()){ setCaption('Orchestrator', 'demo project shipped'); renderPhasebar(-1, PHASES.length - 1); }
+    await sleep(12000);
+  }
+}
+
+loadHardware(); loadModels(); loadProjects(); refreshPreviewOptions();
+connectWS();
+setInterval(loadProjects, 4000);
+setInterval(loadModels, 10000);
+setTimeout(runDemo, 800);
+</script>
+</body>
+</html>
